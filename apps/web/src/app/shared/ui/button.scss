@@ -1,0 +1,63 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  min-height: 40px;
+  padding: 8px 16px;
+  font-weight: 600;
+  transition:
+    background var(--fast),
+    box-shadow var(--fast);
+}
+:host([data-tone="primary"]) {
+  background: var(--primary);
+  color: white;
+}
+:host([data-tone="primary"]:hover) {
+  background: var(--hover);
+}
+:host([data-tone="secondary"]) {
+  background: var(--active);
+  color: var(--hover);
+}
+:host([data-tone="outline"]) {
+  border-color: var(--control);
+  background: white;
+}
+:host([data-tone="danger"]) {
+  background: var(--danger);
+  color: white;
+}
+:host([data-tone="ghost"]:hover) {
+  background: var(--background);
+}
+:host(:hover:enabled) {
+  box-shadow: inset 0 0 0 100px #2020400b;
+}
+:host([data-size="small"]) {
+  font-size: var(--small);
+  min-height: 34px;
+  padding: 4px 10px;
+}
+:host([data-size="large"]) {
+  min-height: 48px;
+  padding-inline: 24px;
+}
+:host([aria-label]) {
+  min-width: 40px;
+  padding: 6px;
+}
+:host(:disabled) {
+  background: var(--background);
+  color: var(--disabled);
+  border-color: var(--border);
+}
+@media (max-width: 767px) {
+  :host(:is([data-size])) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

@@ -1,0 +1,138 @@
+.actions,
+.period {
+  margin-bottom: 12px;
+}
+.period,
+.legend,
+.group {
+  font-size: var(--meta);
+  color: var(--secondary);
+  font-weight: 600;
+}
+.metrics,
+.split {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+.split {
+  grid-template-columns: 1fr 1.1fr;
+  margin-top: 16px;
+}
+.metrics ui-card {
+  font-weight: 600;
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.metrics svg {
+  float: right;
+  background: var(--active);
+  color: var(--primary);
+  border-radius: 12px;
+  padding: 10px;
+  width: 42px;
+  height: 42px;
+}
+.metrics ui-card:first-child svg {
+  background: var(--violet);
+  color: var(--accent);
+}
+strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--title);
+  font-variant-numeric: tabular-nums;
+}
+h2 {
+  font-size: var(--card);
+}
+.legend,
+span,
+.bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.legend:before,
+span:before {
+  content: "";
+  width: 22px;
+  border-top: 3px dashed var(--accent);
+}
+span:before {
+  border-top: 3px solid var(--primary);
+  margin-left: 10px;
+}
+.bars .legend:before {
+  border-top-style: solid;
+}
+.group {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 90px 1fr;
+  column-gap: 8px;
+  margin-top: 13px;
+  overflow-wrap: anywhere;
+}
+.bar {
+  padding-right: 38px;
+  white-space: nowrap;
+  color: var(--text);
+  line-height: 16px;
+}
+i {
+  height: 9px;
+  background: var(--accent);
+  border-radius: 0 4px 4px 0;
+  flex-shrink: 0;
+}
+.bar + .bar i {
+  background: var(--primary);
+}
+table {
+  margin-top: 14px;
+}
+td,
+th {
+  padding: 12px 8px;
+}
+td:not(:first-child),
+th:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:890px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+@container (max-width:700px) {
+  .metrics {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  ui-card {
+    padding: 14px;
+  }
+  .group {
+    grid-template-columns: 76px 1fr;
+  }
+}
+@container (max-width:440px) {
+  th,
+  td {
+    padding: 10px 3px;
+    font-size: 11px;
+    white-space: normal;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    overflow-wrap: anywhere;
+  }
+  .performance {
+    padding: 10px;
+  }
+}

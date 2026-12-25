@@ -1,0 +1,175 @@
+@use "../app.component";
+:host {
+  --width: var(--sidebar);
+  display: block;
+  padding-inline-start: var(--width);
+  transition: padding var(--standard);
+}
+.skip {
+  position: fixed;
+  left: 8px;
+  top: -100px;
+  z-index: 9;
+  background: white;
+  padding: 12px;
+}
+.skip:focus {
+  top: 8px;
+}
+aside,
+dialog {
+  background: white;
+  border: none;
+  border-inline-end: 1px solid var(--border);
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--width);
+  transition: width var(--standard);
+  z-index: 4;
+}
+dialog {
+  padding: 0;
+  margin: 0;
+  height: 100dvh;
+  max-height: none;
+  box-shadow: var(--overlay);
+  color: inherit;
+}
+dialog[open] {
+  animation: slide var(--drawer) ease-out;
+}
+dialog::backdrop {
+  background: #18182d66;
+}
+section {
+  min-height: 100%;
+}
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.brand,
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--header);
+  padding-inline: var(--pad);
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  padding-inline: var(--space-6);
+}
+strong {
+  font-size: 1.55rem;
+}
+.brand small {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 12px;
+  font-weight: 600;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-inline-start: calc(var(--pad) - 8px);
+}
+.space {
+  flex: 1;
+}
+header b {
+  font-weight: 600;
+}
+nav {
+  padding: var(--space-8) var(--space-4);
+  display: grid;
+  gap: 6px;
+}
+nav small {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  margin: 0 12px 10px;
+}
+nav button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 14px;
+  height: 46px;
+  color: var(--secondary);
+  font-weight: 600;
+  border-radius: var(--radius);
+  transition: background var(--fast);
+  white-space: nowrap;
+}
+nav button:not([aria-current]):hover {
+  background: var(--background);
+}
+nav [aria-current] {
+  background: var(--active);
+  color: var(--hover);
+}
+nav button:has(svg[lucideBlocks]) {
+  margin-top: 24px;
+}
+main {
+  max-width: var(--max);
+  padding: var(--pad);
+  margin: auto;
+}
+@media (min-width: 1024px) {
+  :host(.compact) {
+    --width: var(--rail);
+    .brand {
+      justify-content: center;
+      padding: 0;
+    }
+    strong {
+      font-size: var(--card);
+    }
+    small,
+    nav span {
+      display: none;
+    }
+    nav button {
+      padding: 0;
+      justify-content: center;
+    }
+    nav button:is(:hover, :focus-visible) span {
+      display: block;
+      position: absolute;
+      left: calc(100% + 10px);
+      background: var(--text);
+      color: white;
+      padding: 8px 12px;
+      border-radius: var(--sm);
+    }
+  }
+}
+@media (max-width: 1023px) {
+  :host {
+    padding: 0;
+  }
+  .brand {
+    padding-inline: 16px;
+  }
+  .brand button {
+    margin-inline-start: auto;
+  }
+  .brand small {
+    display: none;
+  }
+}
+@media (max-width: 580px) {
+  header b {
+    display: none;
+  }
+  header {
+    gap: 4px;
+  }
+}

@@ -1,0 +1,163 @@
+<header>
+  <h2>Report details</h2>
+  <button
+    uiButton
+    variant="ghost"
+    iconLabel="Close details"
+    [disabled]="decision.locked()"
+    (click)="dismiss.emit()"
+  >
+    <svg lucideX aria-hidden="true" />
+  </button>
+</header>
+<article>
+  @if (decision.conflict()) {
+    <ui-alert tone="warning">{{ decision.conflict() }}</ui-alert>
+    <details>
+      <summary>Previous justification</summary>
+      <p dir="auto">{{ decision.draft() }}</p>
+    </details>
+  }
+  @if (error()) {
+    <ui-alert tone="danger">{{ error() }}</ui-alert><button
+      uiButton
+      variant="outline"
+      (click)="retry.emit()"
+    >
+      Retry detail
+    </button>
+  } @else if (data(); as d) {
+    <div class="line">
+      <b [title]="d.report.id"
+        >#{{ d.report.id.slice(-6) }} · {{ reasons[d.report.reason] }}</b
+      ><ui-badge [tone]="d.report.status === 'open' ? 'pending' : 'success'">{{
+        statuses[d.report.status]
+      }}</ui-badge>
+    </div>
+    <small>Received {{ received(d.report.createdAt) }} · Tunis time</small>
+    <section>
+      <div class="author">
+        <strong>{{ initials() }}</strong>
+        <div>
+          <b dir="auto">{{ d.author.alias }}</b><small
+            ><svg lucideMapPin aria-hidden="true" />
+            {{ names().get(d.report.cityId) }} ·
+            {{ names().get(d.post.zoneId) }}</small
+          >
+        </div>
+      </div>
+      <p dir="auto">{{ d.post.text }}</p>
+      <div class="line">
+        <ui-badge
+          [tone]="d.post.status === 'published' ? 'success' : 'danger'"
+          >{{
+            d.post.status === "published" ? "Published" : "Removed"
+          }}</ui-badge><small
+          >{{ d.openReportCount }} open
+          {{ d.openReportCount === 1 ? "report" : "reports" }}</small
+        >
+      </div>
+    </section>
+    <div class="line">
+      <span
+        >Author · <b>{{ d.author.warningCount }}</b>
+        {{ d.author.warningCount === 1 ? "warning" : "warnings" }}</span
+      ><ui-badge [tone]="d.author.status === 'active' ? 'success' : 'danger'">{{
+        d.author.status === "active" ? "Active" : "Suspended"
+      }}</ui-badge>
+    </div>
+    @if (allowed().length) {
+      <h3>Moderation action</h3>
+      <div class="choices" role="group" aria-label="Moderation action">
+        @for (action of allowed(); track action) {
+          <button
+            uiButton
+            variant="outline"
+            [attr.data-action]="action"
+            [attr.aria-pressed]="action === decision.action()"
+            [disabled]="decision.locked()"
+            (click)="choose(action)"
+          >
+            @switch (action) {
+              @case ("dismiss") {
+                <svg lucideCircleCheck aria-hidden="true" />
+              }
+              @case ("remove") {
+                <svg lucideTrash2 aria-hidden="true" />
+              }
+              @case ("warn") {
+                <svg lucideTriangleAlert aria-hidden="true" />
+              }
+              @case ("suspend") {
+                <svg lucideUserX aria-hidden="true" />
+              }
+            }
+            {{ options[action].label }}
+          </button>
+        }
+      </div>
+      @if (decision.action(); as action) {
+        <form (submit)="$event.preventDefault(); submit()">
+          <label for="justification">Justification (required)</label>
+          <textarea
+            id="justification"
+            #field
+            rows="3"
+            class="control"
+            dir="auto"
+            required
+            [formControl]="decision.reason"
+            [readOnly]="decision.locked()"
+            placeholder="Explain why this moderation action is necessary."
+            aria-describedby="validation impact"
+            [attr.aria-invalid]="
+              decision.reason.invalid && decision.reason.dirty
+            "
+          ></textarea>
+          <div class="line" id="validation">
+            <small aria-live="polite">
+              @if (decision.reason.dirty && decision.reason.invalid) {
+                {{
+                  decision.reason.hasError("maxlength")
+                    ? "Use 500 characters or fewer."
+                    : "Enter a written justification."
+                }}
+              }</small
+            ><small>{{ decision.reason.value.length }} / 500</small>
+          </div>
+          <p id="impact">
+            {{ options[action].impact }} and close
+            {{ quantity(d.openReportCount) }} on this post.
+          </p>
+          @if (decision.error()) {
+            <ui-alert tone="danger">{{ decision.error() }}</ui-alert>
+          }
+          <button
+            uiButton
+            type="submit"
+            [variant]="
+              action === 'remove' || action === 'suspend' ? 'danger' : 'primary'
+            "
+            [loading]="decision.saving()"
+            [disabled]="decision.reason.invalid || decision.waiting()"
+          >
+            {{
+              decision.uncertain()
+                ? "Retry original decision"
+                : options[action].verb +
+                  " and close " +
+                  quantity(d.openReportCount)
+            }}
+          </button>
+        </form>
+      }
+    } @else {
+      <p class="readonly">Read-only · No actions available.</p>
+    }
+  } @else {
+    <div role="status">
+      Loading details…
+      <div class="skeleton"></div>
+    </div>
+  }
+</article>

@@ -1,0 +1,1173 @@
+openapi: 3.0.3
+info:
+  title: ByMap | Moderation console
+  version: 1.0.0
+  description: Proposed contract for the PRD-01 internship exercise. All identifiers are lowercase MongoDB
+    ObjectId strings. Use UTC instants on the wire except for statistics dates in Africa/Tunis. Dates and examples
+    are synthetic. Campaign operations are optional and never deliver notifications. The staff role in the
+    database is authoritative. This contract does not expose a public report ingestion route.
+servers:
+- url: /api/v1
+  description: Same origin as the Angular application
+security:
+- staffJWT: []
+tags:
+- name: Session
+- name: Geography
+- name: Moderation
+- name: Audit
+- name: Statistics
+- name: Simulation
+paths:
+  /health:
+    get:
+      security: []
+      summary: Check service health
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok] }
+  /ready:
+    get:
+      security: []
+      summary: Check service readiness
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ready] }
+        '503':
+          $ref: '#/components/responses/E503'
+  /auth/login:
+    post:
+      tags:
+      - Session
+      operationId: login
+      summary: Authenticate staff
+      description: Return a 15-minute bearer JWT. Missing fields return 400. Unknown or inactive accounts return the same 401 as invalid
+        passwords.
+      x-roles: []
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /geography:
+    get:
+      tags:
+      - Geography
+      operationId: listGeography
+      summary: Load city and zone selectors
+      description: Return cities and zones sorted by name then ID. Each zone has one city.
+      x-roles:
+      - admin
+      - moderator
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Geography'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /reports:
+    get:
+      tags:
+      - Moderation
+      operationId: listReports
+      summary: Browse reports oldest first
+      description: Sort by createdAt then id, ascending. One row per report. Changing filters starts a new
+        page sequence. Unknown query parameters and incompatible cursors return 400.
+      x-roles:
+      - admin
+      - moderator
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - open
+          - closed
+          - all
+          default: open
+        required: false
+        description: status
+      - name: reason
+        in: query
+        schema:
+          $ref: '#/components/schemas/Reason'
+        required: false
+        description: reason
+      - $ref: '#/components/parameters/City'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /reports/{reportId}:
+    get:
+      tags:
+      - Moderation
+      operationId: getReport
+      summary: Inspect a report and its post
+      description: Include author state, number of open reports on this post and currently allowed actions.
+        Closed reports are read-only. Removed content remains visible. Suspended authors cannot be warned or suspended.
+      x-roles:
+      - admin
+      - moderator
+      parameters:
+      - name: reportId
+        in: path
+        schema:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        required: true
+        description: Selected report.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /reports/{reportId}/decisions:
+    post:
+      tags:
+      - Moderation
+      operationId: decideReport
+      summary: Decide on the entire post
+      description: Dismiss, remove, warn or suspend. Only an admin may suspend. Use the post version from the
+        detail response. Commit the effect, all open reports on this post and the audit event together. Replay
+        the original successful result before checking current post state. A different request with the same
+        key returns 409. Reasons are trimmed before comparison.
+      x-roles:
+      - admin
+      - moderator
+      parameters:
+      - name: reportId
+        in: path
+        schema:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        required: true
+        description: Selected report.
+      - $ref: '#/components/parameters/Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionInput'
+            example:
+              action: remove
+              reason: The offer links to a fake payment page.
+              expectedVersion: 7
+      responses:
+        '200':
+          description: Original receipt on an identical retry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionReceipt'
+              example:
+                decisionId: 0000000000000000000000d9
+                postId: '000000000000000000000042'
+                action: remove
+                closedCount: 5
+                postVersion: 8
+                closedAt: '2026-12-23T09:00:00Z'
+        '201':
+          description: Committed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionReceipt'
+              example:
+                decisionId: 0000000000000000000000d9
+                postId: '000000000000000000000042'
+                action: remove
+                closedCount: 5
+                postVersion: 8
+                closedAt: '2026-12-23T09:00:00Z'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /audit:
+    get:
+      tags:
+      - Audit
+      operationId: listAudit
+      summary: Read the audit history
+      description: Admin only. Newest first by at then id. Read-only projection. Access events use empty snapshots.
+        Never expose the internal retry payload. Read the page before recording one read_audit event.
+        Reject repeated or unknown parameters. Continue with the same kind and actorId filters.
+      x-roles:
+      - admin
+      parameters:
+      - name: kind
+        in: query
+        schema:
+          type: string
+          enum:
+          - moderation
+          - campaign
+          - access
+        required: false
+        description: kind
+      - name: actorId
+        in: query
+        schema:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        required: false
+        description: actorId
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /stats:
+    get:
+      tags:
+      - Statistics
+      operationId: getStats
+      summary: Count reports by day and city
+      description: Local calendar dates in Africa/Tunis. from is inclusive and to is exclusive. Require a positive
+        interval up to 90 days. Return all day/city pairs, including zero counts. Count intake by createdAt
+        and handling by closedAt. Weight total mean by handled reports. Order by day then cityId ascending.
+        An unknown valid cityId returns no rows, zero totals and a null mean. Unknown and repeated parameters are invalid.
+      x-roles:
+      - admin
+      - moderator
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+        required: true
+        description: Inclusive local day.
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+        required: true
+        description: Exclusive local day.
+      - $ref: '#/components/parameters/City'
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stats'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /campaigns:
+    post:
+      tags:
+      - Simulation
+      operationId: simulateCampaign
+      summary: Generate a simulated send plan
+      description: Admin only. Resolve one city or zone, move quiet hours to the next permitted time and exclude
+        users whose candidate would violate the rolling cap. Store plan and slots together for the bounded
+        demo. No external delivery. Reject past requestedAt on new commands only.
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInput'
+            example:
+              title: Market day
+              targetType: city
+              targetId: '000000000000000000000003'
+              requestedAt: '2027-01-01T21:30:00Z'
+      responses:
+        '200':
+          description: Original receipt on an identical retry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReceipt'
+              example:
+                campaignId: 000000000000000000000081
+                title: Market day
+                targetType: city
+                targetId: '000000000000000000000003'
+                requestedAt: '2027-01-01T21:30:00Z'
+                candidateAt: '2027-01-02T07:00:00Z'
+                audience: 15
+                scheduled: 12
+                capped: 3
+                simulationOnly: true
+        '201':
+          description: Committed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReceipt'
+              example:
+                campaignId: 000000000000000000000081
+                title: Market day
+                targetType: city
+                targetId: '000000000000000000000003'
+                requestedAt: '2027-01-01T21:30:00Z'
+                candidateAt: '2027-01-02T07:00:00Z'
+                audience: 15
+                scheduled: 12
+                capped: 3
+                simulationOnly: true
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /campaigns/{campaignId}:
+    get:
+      tags:
+      - Simulation
+      operationId: getPlan
+      summary: Inspect a simulated plan
+      description: Admin only. Includes a stable summary and a page of recipient outcomes ordered by userId
+        ascending.
+      x-roles:
+      - admin
+      parameters:
+      - name: campaignId
+        in: path
+        schema:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        required: true
+        description: Plan identifier.
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+components:
+  securitySchemes:
+    staffJWT:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Role:
+      type: string
+      enum:
+      - moderator
+      - admin
+    Reason:
+      type: string
+      enum:
+      - spam
+      - scam
+      - hateful_content
+      - other
+    Action:
+      type: string
+      enum:
+      - dismiss
+      - remove
+      - warn
+      - suspend
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        requestId:
+          type: string
+      required:
+      - code
+      - message
+      - requestId
+    Login:
+      type: object
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 80
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 256
+          writeOnly: true
+      required:
+      - username
+      - password
+    Session:
+      type: object
+      additionalProperties: false
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum:
+          - Bearer
+        expiresIn:
+          type: integer
+          enum: [900]
+          description: Lifetime in seconds.
+        staffId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        role:
+          $ref: '#/components/schemas/Role'
+      required:
+      - accessToken
+      - tokenType
+      - expiresIn
+      - staffId
+      - role
+    City:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+      required:
+      - id
+      - name
+    Zone:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        cityId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+      required:
+      - id
+      - name
+      - cityId
+    Geography:
+      type: object
+      additionalProperties: false
+      properties:
+        cities:
+          type: array
+          items:
+            $ref: '#/components/schemas/City'
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zone'
+      required:
+      - cities
+      - zones
+    Report:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        postId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        cityId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        status:
+          type: string
+          enum:
+          - open
+          - closed
+        reason:
+          $ref: '#/components/schemas/Reason'
+        createdAt:
+          type: string
+          format: date-time
+          description: UTC instant. Supply an explicit Z suffix.
+          pattern: Z$
+        closedAt:
+          type: string
+          format: date-time
+          description: UTC instant. Supply an explicit Z suffix.
+          pattern: Z$
+          nullable: true
+      description: One item per report. closedAt is null only while open. cityId is the post city at intake.
+      required:
+      - id
+      - postId
+      - cityId
+      - status
+      - reason
+      - createdAt
+      - closedAt
+    ReportPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Report'
+        nextCursor:
+          type: string
+          nullable: true
+          description: Null on the last page. Keep filters unchanged when continuing.
+      required:
+      - items
+      - nextCursor
+    Post:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        text:
+          type: string
+        status:
+          type: string
+          enum:
+          - published
+          - removed
+        version:
+          type: integer
+          minimum: 0
+        authorId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        zoneId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+      required:
+      - id
+      - text
+      - status
+      - version
+      - authorId
+      - zoneId
+    Author:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        alias:
+          type: string
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+        warningCount:
+          type: integer
+          minimum: 0
+      required:
+      - id
+      - alias
+      - status
+      - warningCount
+    ReportDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        report:
+          $ref: '#/components/schemas/Report'
+        post:
+          $ref: '#/components/schemas/Post'
+        author:
+          $ref: '#/components/schemas/Author'
+        openReportCount:
+          type: integer
+          minimum: 0
+        allowedActions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Action'
+          uniqueItems: true
+      required:
+      - report
+      - post
+      - author
+      - openReportCount
+      - allowedActions
+    DecisionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          $ref: '#/components/schemas/Action'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: \S
+          description: Trim first. Reject blank reasons.
+        expectedVersion:
+          type: integer
+          minimum: 0
+          description: Version of the post in the detail response.
+      required:
+      - action
+      - reason
+      - expectedVersion
+    DecisionReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        decisionId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        postId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        action:
+          $ref: '#/components/schemas/Action'
+        closedCount:
+          type: integer
+          minimum: 1
+        postVersion:
+          type: integer
+          minimum: 1
+        closedAt:
+          type: string
+          format: date-time
+          description: UTC instant. Supply an explicit Z suffix.
+          pattern: Z$
+      required:
+      - decisionId
+      - postId
+      - action
+      - closedCount
+      - postVersion
+      - closedAt
+    Snapshot:
+      type: object
+      additionalProperties: false
+      properties:
+        postStatus:
+          type: string
+          enum:
+          - published
+          - removed
+        authorStatus:
+          type: string
+          enum:
+          - active
+          - suspended
+        warningCount:
+          type: integer
+          minimum: 0
+        openReports:
+          type: integer
+          minimum: 0
+        version:
+          type: integer
+          minimum: 0
+        planState:
+          type: string
+          enum:
+          - absent
+          - planned
+        audience:
+          type: integer
+          minimum: 0
+        scheduled:
+          type: integer
+          minimum: 0
+        capped:
+          type: integer
+          minimum: 0
+      description: Moderation includes post and author state, version and open count. Simulation includes plan
+        state and totals. Access has no state change and uses empty objects.
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        at:
+          type: string
+          format: date-time
+          description: UTC instant. Supply an explicit Z suffix.
+          pattern: Z$
+        actorId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+          nullable: true
+        role:
+          $ref: '#/components/schemas/Role'
+        kind:
+          type: string
+          enum:
+          - moderation
+          - campaign
+          - access
+        action:
+          type: string
+        targetId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        sourceReportId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        authorId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        reason:
+          type: string
+        outcome:
+          type: string
+          enum:
+          - success
+          - denied
+          - failure
+        requestId:
+          type: string
+        before:
+          $ref: '#/components/schemas/Snapshot'
+        after:
+          $ref: '#/components/schemas/Snapshot'
+      description: Actor may be unknown on failed login. Every successful decision includes actor, role, post
+        target, author, source report, reason, and both snapshots. No raw credentials, idempotency keys or
+        request body.
+      required:
+      - id
+      - at
+      - actorId
+      - kind
+      - action
+      - outcome
+      - requestId
+      - before
+      - after
+    AuditPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+        nextCursor:
+          type: string
+          nullable: true
+          description: Null on the last page. Keep filters unchanged when continuing.
+      required:
+      - items
+      - nextCursor
+    StatsBucket:
+      type: object
+      additionalProperties: false
+      properties:
+        day:
+          type: string
+          format: date
+        cityId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        received:
+          type: integer
+          minimum: 0
+        handled:
+          type: integer
+          minimum: 0
+        avgHandlingMs:
+          type: number
+          minimum: 0
+          nullable: true
+          description: Mean per closed report using closedAt in the requested period. Null when handled is
+            zero.
+      required:
+      - day
+      - cityId
+      - received
+      - handled
+      - avgHandlingMs
+    Stats:
+      type: object
+      additionalProperties: false
+      properties:
+        timezone:
+          type: string
+          enum:
+          - Africa/Tunis
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatsBucket'
+        totals:
+          type: object
+          additionalProperties: false
+          properties:
+            received:
+              type: integer
+              minimum: 0
+            handled:
+              type: integer
+              minimum: 0
+            avgHandlingMs:
+              type: number
+              minimum: 0
+              nullable: true
+              description: Mean per closed report using closedAt in the requested period. Null when handled
+                is zero.
+          required:
+          - received
+          - handled
+          - avgHandlingMs
+      required:
+      - timezone
+      - from
+      - to
+      - rows
+      - totals
+    PlanInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        targetType:
+          type: string
+          enum:
+          - city
+          - zone
+        targetId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        requestedAt:
+          type: string
+          format: date-time
+          description: UTC instant. Supply an explicit Z suffix.
+          pattern: Z$
+      required:
+      - title
+      - targetType
+      - targetId
+      - requestedAt
+    PlanReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        campaignId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        title:
+          type: string
+        targetType:
+          type: string
+          enum:
+          - city
+          - zone
+        targetId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        requestedAt:
+          type: string
+          format: date-time
+          description: UTC instant. Supply an explicit Z suffix.
+          pattern: Z$
+        candidateAt:
+          type: string
+          format: date-time
+          description: UTC instant. Supply an explicit Z suffix.
+          pattern: Z$
+        audience:
+          type: integer
+          minimum: 0
+        scheduled:
+          type: integer
+          minimum: 0
+        capped:
+          type: integer
+          minimum: 0
+        simulationOnly:
+          type: boolean
+          enum:
+          - true
+      description: Audience is the active target population. scheduled plus capped equals audience. No notifications
+        leave the application.
+      required:
+      - campaignId
+      - title
+      - targetType
+      - targetId
+      - requestedAt
+      - candidateAt
+      - audience
+      - scheduled
+      - capped
+      - simulationOnly
+    PlanItem:
+      type: object
+      additionalProperties: false
+      properties:
+        userId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        outcome:
+          type: string
+          enum:
+          - scheduled
+          - capped
+        scheduledAt:
+          type: string
+          format: date-time
+          description: UTC instant. Supply an explicit Z suffix.
+          pattern: Z$
+          nullable: true
+      description: scheduledAt is null for a capped user. Otherwise it equals candidateAt.
+      required:
+      - userId
+      - outcome
+      - scheduledAt
+    PlanPage:
+      type: object
+      additionalProperties: false
+      properties:
+        plan:
+          $ref: '#/components/schemas/PlanReceipt'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanItem'
+        nextCursor:
+          type: string
+          nullable: true
+          description: Null on the last page. Keep filters unchanged when continuing.
+      required:
+      - plan
+      - items
+      - nextCursor
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 1024
+      required: false
+      description: Opaque continuation token bound to route, sort and filters. Invalid tokens return 400.
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+      required: false
+      description: Maximum results on this page.
+    City:
+      name: cityId
+      in: query
+      schema:
+        type: string
+        pattern: ^[0-9a-f]{24}$
+      required: false
+      description: Filter by city identifier.
+    Key:
+      name: Idempotency-Key
+      in: header
+      schema:
+        type: string
+        format: uuid
+      required: true
+      description: One UUID for each logical command. Reuse only with the same payload, target and route. Scope
+        is the authenticated actor.
+  responses:
+    E400:
+      description: Invalid input, date range, cursor or missing command key.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E401:
+      description: Invalid credentials, expired token or inactive staff account.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E403:
+      description: The staff role cannot perform this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E404:
+      description: The specified resource does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E409:
+      description: Stale version, closed report, incompatible state or idempotency key reused differently.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E429:
+      description: Too many requests. Back off before retrying.
+      headers:
+        Retry-After:
+          description: Seconds until the applicable rate limit resets.
+          schema:
+            type: integer
+            minimum: 0
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E503:
+      description: Temporarily unavailable. Retry writes with their original key.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+
+

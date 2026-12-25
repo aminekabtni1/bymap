@@ -1,0 +1,191 @@
+@use "../../app.component";
+main {
+  display: grid;
+  grid-template-columns: 55fr 45fr;
+  min-height: 100svh;
+}
+section {
+  padding: clamp(32px, 5vh, 72px) 0 0 6vw;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+header {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+strong {
+  font-size: 1.85rem;
+}
+header small {
+  padding-inline-start: 16px;
+  border-inline-start: 1px solid #bcbfce;
+  font-weight: 600;
+  font-size: var(--body);
+}
+.intro {
+  margin-top: clamp(40px, 7vh, 104px);
+  padding-right: 32px;
+  z-index: 1;
+}
+.headline {
+  font-size: clamp(36px, min(4.2vw, 7vh), 78px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.06;
+}
+.intro p {
+  max-width: 405px;
+  margin-top: 18px;
+  line-height: 1.65;
+}
+.map {
+  flex: 1;
+  min-height: 360px;
+  margin: -8px 0 16px -4vw;
+  background: url("./tunisia.svg") center/contain no-repeat;
+}
+article {
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  padding: var(--space-10) clamp(24px, 5vw, 100px);
+}
+form {
+  width: min(100%, 400px);
+  min-width: 0;
+}
+.eyebrow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: var(--hover);
+}
+.eyebrow:before {
+  content: "";
+  width: 24px;
+  height: 2px;
+  background: currentColor;
+}
+h1 {
+  font-size: clamp(30px, 2.6vw, 40px);
+  letter-spacing: -0.045em;
+  margin: 12px 0 6px;
+}
+p {
+  font-size: 1rem;
+}
+form p {
+  margin-bottom: 36px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.field {
+  display: flex;
+  align-items: center;
+  position: relative;
+  color: var(--secondary);
+}
+.field > svg {
+  position: absolute;
+  left: 16px;
+  pointer-events: none;
+}
+.field button {
+  position: absolute;
+  right: 5px;
+}
+input {
+  height: 50px;
+  padding-inline: 46px 12px;
+  color: var(--text);
+  border-color: #a4aabd;
+}
+input::placeholder {
+  color: var(--disabled);
+}
+#password {
+  padding-right: 50px;
+}
+form > small {
+  display: block;
+  min-height: 28px;
+  color: var(--danger);
+  padding-top: 3px;
+}
+form > button {
+  width: 100%;
+  margin-top: 4px;
+  height: 50px;
+  font-size: 15px;
+}
+.notice {
+  margin-top: 20px;
+  min-height: 66px;
+  font-size: var(--small);
+}
+.notice small {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+.notice svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 1023px) {
+  main {
+    grid-template-columns: 44fr 56fr;
+  }
+  section {
+    padding-left: 4vw;
+  }
+  .headline {
+    font-size: 3.95vw;
+  }
+  .map {
+    background-size: 145% auto;
+    margin: 0;
+  }
+  .intro p {
+    font-size: var(--body);
+  }
+}
+@media (max-width: 767px) {
+  main {
+    display: flex;
+    flex-direction: column;
+    background: white;
+  }
+  section {
+    padding: 20px var(--space-6);
+    border-bottom: 1px solid var(--border);
+  }
+  .intro,
+  .map {
+    display: none;
+  }
+  strong {
+    font-size: 1.55rem;
+  }
+  article {
+    flex: 1;
+    padding: 32px 22px;
+  }
+  form p {
+    font-size: var(--body);
+    margin-bottom: 28px;
+  }
+  .notice {
+    min-height: 50px;
+  }
+}

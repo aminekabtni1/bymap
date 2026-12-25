@@ -1,0 +1,152 @@
+<div class="line">
+  <h2>Simulation results</h2>
+  <button uiButton (click)="another()">Create another simulation</button>
+</div>
+@if (state.loading()) {
+  <div role="status" aria-label="Loading plan" class="skeleton"></div>
+}
+@if (state.error()) {
+  <ui-alert tone="danger"
+    >{{ state.error() }}
+    <button uiButton [disabled]="state.waiting()" (click)="load([])">
+      Retry
+    </button></ui-alert
+  >
+}
+@if (state.data(); as data) {
+  @let p = data.plan;
+  <ui-card class="summary">
+    <section>
+      <ui-badge tone="primary">Plan saved</ui-badge>
+      <h2 dir="auto">{{ p.title }}</h2>
+      <p>{{ target() }} · {{ p.targetType }}</p>
+      <small
+        >Reference <code>{{ p.campaignId }}</code></small
+      >
+      <dl>
+        <div>
+          <dt>Requested · Tunis</dt>
+          <dd>{{ format(p.requestedAt) }}</dd>
+        </div>
+        <div>
+          <dt>Scheduled slot · Tunis</dt>
+          <dd>{{ format(p.candidateAt) }}</dd>
+        </div>
+      </dl>
+    </section>
+    <section>
+      <div class="metrics">
+        <div>
+          Eligible audience<strong>{{ p.audience }}</strong>
+        </div>
+        <div>
+          Scheduled<strong>{{ p.scheduled }}</strong>
+        </div>
+        <div>
+          Frequency capped<strong>{{ p.capped }}</strong>
+        </div>
+      </div>
+      @if (p.audience) {
+        <div
+          class="bar"
+          role="img"
+          [attr.aria-label]="
+            p.scheduled + ' scheduled, ' + p.capped + ' capped'
+          "
+        >
+          <div [style.width.%]="share()"></div>
+        </div>
+        <p class="legend">Scheduled <span>Frequency capped</span></p>
+        @if (!p.scheduled) {
+          <ui-alert tone="warning"
+            >All eligible residents reached the rolling 24-hour limit.</ui-alert
+          >
+        }
+      } @else {
+        <p>No active residents matched this location.</p>
+      }
+    </section></ui-card
+  >
+  <ui-card class="recipients"
+    ><div class="line">
+      <h2>Recipient plan</h2>
+      @if (data.items.length) {
+        <label
+          >Rows
+          <select class="control" [formControl]="limit" (change)="load([])">
+            @for (n of [10, 25, 50, 100]; track n) {
+              <option [ngValue]="n">{{ n }}</option>
+            }
+          </select></label
+        >
+      }
+    </div>
+    @if (data.items.length) {
+      <table>
+        <thead>
+          <tr>
+            <th>Recipient reference</th>
+            <th>Outcome</th>
+            <th>Scheduled · Tunis</th>
+            <th>Explanation</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of data.items; track item.userId) {
+            <tr>
+              <td>
+                <details>
+                  <summary>{{ short(item.userId) }}</summary>
+                  <code>{{ item.userId }}</code>
+                </details>
+              </td>
+              <td>
+                <ui-badge [tone]="item.scheduledAt ? 'primary' : 'accent'">{{
+                  item.outcome
+                }}</ui-badge>
+              </td>
+              <td>{{ item.scheduledAt ? format(item.scheduledAt) : "—" }}</td>
+              <td>
+                {{
+                  item.scheduledAt
+                    ? "Within the rolling limit."
+                    : "Rolling 24-hour limit reached."
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <footer class="line">
+        <b>Page {{ stack().length + 1 }}</b
+        ><button
+          uiButton
+          variant="ghost"
+          [disabled]="!stack().length"
+          (click)="load([])"
+        >
+          First page</button
+        ><button
+          uiButton
+          variant="outline"
+          [disabled]="!stack().length"
+          (click)="load(stack().slice(0, -1))"
+        >
+          Previous page</button
+        ><button
+          uiButton
+          variant="outline"
+          [disabled]="!data.nextCursor"
+          (click)="data.nextCursor && next(data.nextCursor)"
+        >
+          Next page
+        </button>
+      </footer>
+    } @else {
+      <ui-empty
+        heading="Empty audience"
+        description="Choose a different location for another simulation."
+      />
+    }
+  </ui-card>
+}

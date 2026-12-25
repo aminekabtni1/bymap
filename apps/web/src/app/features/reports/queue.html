@@ -1,0 +1,214 @@
+<div #top tabindex="-1" id="queue-top">
+  <ui-heading
+    heading="Moderation"
+    description="Review reported posts and manage community content."
+    ><button
+      uiButton
+      variant="outline"
+      (click)="first()"
+      [loading]="loading()"
+      [disabled]="decision.locked() || waiting()"
+    >
+      @if (!loading()) {
+        <svg lucideRefreshCw aria-hidden="true" />
+      }
+      {{ loading() ? "Refreshing…" : "Refresh" }}
+    </button></ui-heading
+  >
+</div>
+@if (success()) {
+  <ui-alert tone="success">{{ success() }}</ui-alert>
+}
+@if (notice()) {
+  <ui-alert tone="info">{{ notice() }}</ui-alert>
+}
+<div class="layout" [class.split]="selected()">
+  <ui-card>
+    <fieldset [disabled]="decision.locked() || waiting()">
+      <legend class="sr">Report filters</legend>
+      <label
+        >Status<select
+          class="control"
+          [ngModel]="filters().status"
+          (ngModelChange)="filter('status', $event)"
+        >
+          @for (opt of statuses; track opt[0]) {
+            <option [value]="opt[0]">{{ opt[1] }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Reason<select
+          class="control"
+          [ngModel]="filters().reason"
+          (ngModelChange)="filter('reason', $event)"
+        >
+          <option value="">All reasons</option>
+          @for (opt of reasons; track opt[0]) {
+            <option [value]="opt[0]">{{ opt[1] }}</option>
+          }
+        </select></label
+      >
+      <label
+        >City<select
+          class="control"
+          [ngModel]="filters().cityId"
+          (ngModelChange)="filter('cityId', $event)"
+        >
+          <option value="">All cities</option>
+          @for (city of cities(); track city.id) {
+            <option [value]="city.id">{{ city.name }}</option>
+          }
+        </select></label
+      >
+      <button uiButton variant="ghost" (click)="change()">
+        <svg lucideRotateCcw aria-hidden="true" />Clear filters
+      </button>
+    </fieldset>
+    @if (error()) {
+      <section>
+        <ui-alert tone="danger">{{ error() }}</ui-alert><button
+          uiButton
+          [disabled]="waiting()"
+          (click)="first()"
+        >
+          Retry
+        </button>
+      </section>
+    } @else if (loading()) {
+      <section role="status">
+        Loading reports…
+        <div class="skeleton"></div>
+      </section>
+    } @else if (rows().length) {
+      <div class="table-scroll">
+        <table>
+          <caption class="sr">
+            Reports, oldest first in Tunis time
+          </caption>
+          <thead>
+            <tr>
+              <th>Report</th>
+              <th>Reason</th>
+              <th>City</th>
+              <th>Status</th>
+              <th aria-sort="ascending" title="Oldest first · Tunis time">
+                Received ↑
+              </th>
+              <th><span class="sr">Review</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr
+                [class.selected]="selected() === row.id"
+                (click)="open(row.id)"
+              >
+                <td [title]="row.id">
+                  <code class="sr">{{ row.id }}</code>#{{ row.id.slice(-6) }}
+                </td>
+                <td>{{ categories[row.reason] }}</td>
+                <td>{{ names().get(row.cityId) }}</td>
+                <td>
+                  <ui-badge
+                    [tone]="row.status === 'open' ? 'pending' : 'success'"
+                    >{{ labels[row.status] }}</ui-badge
+                  >
+                </td>
+                <td>{{ received(row.createdAt) }}</td>
+                <td>
+                  <button
+                    uiButton
+                    variant="ghost"
+                    [disabled]="decision.locked()"
+                    size="small"
+                    [id]="'review-' + row.id"
+                    [attr.aria-current]="selected() === row.id ? 'true' : null"
+                    [attr.aria-label]="'Review report ' + row.id.slice(-6)"
+                    [title]="row.id"
+                  >
+                    Review<svg lucideChevronRight aria-hidden="true" />
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer>
+        <label
+          >Rows<select
+            class="control"
+            #size
+            [value]="limit()"
+            [disabled]="decision.locked()"
+            (change)="resize(size.value)"
+          >
+            @for (n of [10, 25, 50, 100]; track n) {
+              <option [value]="n" [selected]="limit() === n">
+                {{ n }}
+              </option>
+            }
+          </select></label
+        >
+        <div>
+          <button
+            uiButton
+            variant="ghost"
+            iconLabel="First page"
+            [disabled]="position() === 1 || decision.locked()"
+            (click)="first()"
+          >
+            <svg lucideChevronsLeft aria-hidden="true" />
+          </button>
+          <button
+            uiButton
+            variant="ghost"
+            iconLabel="Previous page"
+            [disabled]="position() === 1 || decision.locked()"
+            (click)="previous()"
+          >
+            <svg lucideChevronLeft aria-hidden="true" />
+          </button>
+          Page {{ position() }}
+          <button
+            uiButton
+            variant="ghost"
+            iconLabel="Next page"
+            [disabled]="!next() || decision.locked()"
+            (click)="forward()"
+          >
+            <svg lucideChevronRight aria-hidden="true" />
+          </button>
+        </div>
+      </footer>
+    } @else {
+      <ui-empty
+        [heading]="
+          filters().status === 'open'
+            ? 'No open reports'
+            : 'No matching reports'
+        "
+        description="No reports match these filters."
+        ><svg lucideInbox aria-hidden="true"
+      /></ui-empty>
+    }
+  </ui-card>
+  <dialog
+    #panel
+    aria-label="Report details"
+    (cancel)="$event.preventDefault(); close()"
+  >
+    @if (selected()) {
+      <app-review
+        [data]="detail()"
+        [names]="names()"
+        [error]="detailError()"
+        (retry)="read()"
+        (dismiss)="close()"
+        (done)="complete($event)"
+        (conflict)="conflict()"
+      />
+    }
+  </dialog>
+</div>

@@ -1,0 +1,17 @@
+**
+!package*.json
+!apps/
+!apps/api/
+!apps/web/
+!apps/*/package.json
+!apps/*/tsconfig*.json
+!apps/web/angular.json
+!apps/web/nginx.conf
+!apps/*/src/
+!apps/*/src/**
+
+**/.env*
+**/*.pem
+**/*.key
+**/*.pfx
+**/local-context/**

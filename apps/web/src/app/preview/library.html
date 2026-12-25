@@ -1,0 +1,146 @@
+<ui-heading
+  [heading]="section()"
+  description="Development preview · Presentation samples only"
+/>
+@switch (section()) {
+  @case ("Statistics") {
+    <ui-card
+      ><h2>Summary card samples</h2>
+      <div class="row">
+        @for (
+          label of ["Received", "Handled", "Average time"];
+          track label;
+          let i = $index
+        ) {
+          <div>
+            {{ label }}
+            <p class="display">{{ ["24", "16", "32 min"][i] }}</p>
+          </div>
+        }
+      </div></ui-card
+    >
+  }
+  @case ("Audit History") {
+    <ui-card
+      ><h2>Activity feedback samples</h2>
+      <ui-alert tone="success">Success · Review recorded</ui-alert
+      ><ui-alert tone="info">Information · Read-only history</ui-alert
+      ><ui-alert tone="danger"
+        >Error · Unable to load activity</ui-alert
+      ></ui-card
+    >
+  }
+  @case ("Campaigns") {
+    <ui-card
+      ><h2>Empty state sample</h2>
+      <ui-empty
+        heading="No scheduled campaigns"
+        description="Scheduled items will appear here."
+        ><svg lucideInbox aria-hidden="true" /></ui-empty
+    ></ui-card>
+  }
+  @default {
+    <section>
+      <ui-card
+        ><h2>Buttons</h2>
+        <div class="row">
+          @for (v of variants; track v) {
+            <button uiButton [variant]="v" (click)="note.set('Selected ' + v)">
+              {{ v }}
+            </button>
+          }
+        </div>
+        <div class="row">
+          <button uiButton size="small" (click)="note.set('Small')">
+            Small</button
+          ><button uiButton size="large" (click)="note.set('Large')">
+            Large <svg lucideArrowRight aria-hidden="true" />
+          </button>
+          <button uiButton [disabled]="true">Disabled</button
+          ><button uiButton [loading]="true">Saving</button>
+          <button
+            uiButton
+            variant="outline"
+            iconLabel="Show location"
+            (click)="note.set('Tunis')"
+          >
+            <svg lucideMapPin aria-hidden="true" />
+          </button>
+        </div>
+        <p role="status">{{ note() }}</p></ui-card
+      >
+      <ui-card
+        ><h2>Statuses & roles</h2>
+        <div class="row">
+          <ui-badge tone="pending">Open</ui-badge><ui-badge>Closed</ui-badge
+          ><ui-badge tone="success">Published</ui-badge
+          ><ui-badge tone="danger">Removed</ui-badge
+          ><ui-badge tone="primary">Active</ui-badge
+          ><ui-badge tone="warning">Suspended</ui-badge
+          ><ui-badge tone="accent">Administrator</ui-badge
+          ><ui-badge tone="info">Moderator</ui-badge>
+        </div></ui-card
+      >
+      <ui-card
+        ><h2>Form controls</h2>
+        <label
+          >Display name *<input
+            class="control"
+            required
+            placeholder="Enter a name"
+            [formControl]="name"
+            [attr.aria-invalid]="name.invalid"
+            aria-describedby="help"
+        /></label>
+        <small id="help" [class.error]="name.invalid">{{
+          name.invalid
+            ? "Display name is required."
+            : "Use a fictional
+      alias."
+        }}</small>
+        <label
+          >Password<input
+            type="password"
+            class="control"
+            disabled
+            placeholder="Unavailable in preview"
+        /></label>
+        <label
+          >Notes<textarea
+            class="control"
+            placeholder="Sample text"
+          ></textarea></label
+      ></ui-card>
+      <ui-card
+        ><h2>Feedback</h2>
+        <ui-alert tone="success">Success · Changes saved</ui-alert
+        ><ui-alert tone="warning">Warning · Changes pending</ui-alert
+        ><ui-alert tone="danger">Error · Check the required fields</ui-alert
+        ><ui-alert tone="info">Information · Preview mode</ui-alert></ui-card
+      >
+      <ui-card
+        ><h2>Brand & typography</h2>
+        <div class="row">
+          @for (color of colors; track color) {
+            <span class="swatch" [style.background]="'var(--' + color + ')'">{{
+              color
+            }}</span>
+          }
+        </div>
+        <p class="display">ByMap</p>
+        <h3>Montserrat · Centre ville</h3>
+        <p lang="ar" dir="auto">أخبار الحيّ في تونس</p>
+        <small>Metadata · 12:30</small></ui-card
+      >
+      <ui-card
+        ><h2>Loading & empty states</h2>
+        <div role="status">
+          <span class="spinner"></span> Loading reports
+          <div class="skeleton"></div>
+        </div>
+        <ui-empty heading="No open reports" description="The queue is clear."
+          ><svg lucideInbox aria-hidden="true" /></ui-empty
+      ></ui-card>
+    </section>
+  }
+}

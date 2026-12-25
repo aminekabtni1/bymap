@@ -1,0 +1,69 @@
+:root {
+  --primary: #007a74;
+  --hover: #005f5b;
+  --active: #e2f5f2;
+  --background: #f4f5fa;
+  --surface: #fff;
+  --text: #1b1b2a;
+  --secondary: #5b6072;
+  --border: #dfe2ea;
+  --control: #878e9f;
+  --accent: #69569a;
+  --violet: #f0edfb;
+  --success: #146542;
+  --warning: #874e05;
+  --danger: #ae2435;
+  --info: #255796;
+  --pending: #875208;
+  --neutral: var(--secondary);
+  --disabled: #64697a;
+  --focus: 3px solid var(--accent);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --sm: 6px;
+  --radius: 10px;
+  --lg: 16px;
+  --xl: 22px;
+  --pill: 999px;
+  --font-arabic: "Cairo Variable", system-ui, sans-serif;
+  --font: "Montserrat Variable", var(--font-arabic);
+  --display: 2rem;
+  --title: 1.75rem;
+  --section: 1.25rem;
+  --card: 1rem;
+  --body: 0.875rem;
+  --small: 0.8125rem;
+  --meta: 0.75rem;
+  --label: var(--small);
+  --flat: none;
+  --subtle: 0 2px 5px #19213906;
+  --elevated: 0 6px 20px #19213915;
+  --overlay: 0 16px 48px #16163530;
+  --fast: 150ms;
+  --standard: 200ms;
+  --drawer: 240ms;
+  --sidebar: 248px;
+  --rail: 76px;
+  --header: 68px;
+  --pad: var(--space-8);
+  --max: 1600px;
+}
+@media (max-width: 1199px) {
+  :root {
+    --pad: var(--space-5);
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --pad: var(--space-4);
+    --title: 1.5rem;
+  }
+}

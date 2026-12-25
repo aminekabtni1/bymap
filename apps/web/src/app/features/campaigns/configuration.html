@@ -1,0 +1,130 @@
+<ui-card>
+  <h2><svg lucideMapPin aria-hidden="true" />Campaign configuration</h2>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <fieldset [disabled]="busy()">
+      <label
+        >Campaign title<input
+          class="control"
+          formControlName="title"
+          maxlength="120"
+          placeholder="e.g. Weekend community events"
+          required
+      /></label>
+      <fieldset class="choice">
+        <legend>Target type</legend>
+        <label
+          ><input
+            type="radio"
+            formControlName="targetType"
+            value="city"
+          />City</label
+        >
+        <label
+          ><input
+            type="radio"
+            formControlName="targetType"
+            value="zone"
+          />Zone</label
+        >
+      </fieldset>
+      <label
+        >City<select class="control" formControlName="cityId" required>
+          <option value="">Select a city</option>
+          @for (c of places().cities; track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select></label
+      >
+      @if (values().targetType === "zone") {
+        <label
+          >Zone<select class="control" formControlName="zoneId" required>
+            <option value="">Select a zone</option>
+            @for (z of zones(); track z.id) {
+              <option [value]="z.id">{{ z.name }}</option>
+            }
+          </select></label
+        >
+      }
+      <div class="dates">
+        <label
+          >Requested date<input
+            type="date"
+            class="control"
+            formControlName="day"
+            required
+        /></label>
+        <label
+          >Requested time<input
+            type="time"
+            class="control"
+            formControlName="time"
+            required
+        /></label>
+      </div>
+      <small>Local time · Africa/Tunis</small>
+      @if (error()) {
+        <ui-alert tone="danger">{{ error() }}</ui-alert>
+      }
+      <button uiButton type="submit" [loading]="busy()" [disabled]="waiting()">
+        @if (!busy()) {
+          <svg lucideCalendarClock aria-hidden="true" />
+        }
+        {{
+          busy()
+            ? "Generating…"
+            : uncertain()
+              ? "Retry simulation"
+              : "Generate simulation"
+        }}
+      </button>
+    </fieldset>
+  </form>
+</ui-card>
+<ui-card class="preview">
+  <h2><svg lucideClock3 aria-hidden="true" />Scheduling preview</h2>
+  <div class="summary">
+    <ui-badge tone="accent">Draft</ui-badge>
+    <h3 dir="auto">{{ values().title?.trim() || "Untitled campaign" }}</h3>
+    <p>{{ location() || "Choose a location" }}</p>
+  </div>
+  @let s = slot();
+  <dl>
+    <div>
+      <dt>Requested · Tunis</dt>
+      <dd>{{ s ? format(s.requestedAt) : "—" }}</dd>
+    </div>
+    <div>
+      <dt>Expected · Tunis</dt>
+      <dd>{{ s ? format(s.candidateAt) : "—" }}</dd>
+    </div>
+  </dl>
+  @if (s) {
+    @if (s.quiet) {
+      <ui-alert tone="warning"
+        >This time falls within quiet hours. The simulation moves to 08:00 on
+        the date shown above.</ui-alert
+      >
+    } @else {
+      <ui-alert tone="success"
+        >Within scheduling hours. No adjustment needed.</ui-alert
+      >
+    }
+  }
+  <section>
+    <svg lucideClock3 aria-hidden="true" />
+    <div>
+      <b>Quiet hours</b>
+      <p>From 22:00 to 08:00, requests move to the next 08:00 in Tunis.</p>
+    </div>
+  </section>
+  <section>
+    <svg lucideUsers aria-hidden="true" />
+    <div>
+      <b>Rolling 24-hour limit</b>
+      <p>
+        Each active resident can have up to two scheduled notifications in any
+        24 hours. Eligibility is checked when you generate the simulation.
+      </p>
+    </div>
+  </section>
+</ui-card>

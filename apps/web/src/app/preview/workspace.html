@@ -1,0 +1,143 @@
+<ui-heading
+  heading="Report queue"
+  description="Sample moderation workspace · Fictional reports"
+>
+  <button uiButton variant="outline" (click)="library.emit()">
+    <svg lucideBlocks aria-hidden="true" /> UI library
+  </button></ui-heading
+>
+<div class="workspace" [class.detail]="selected() !== null">
+  <ui-card class="queue">
+    <div class="filters">
+      @for (choice of choices; track choice.key) {
+        <label
+          >{{ choice.label
+          }}<select
+            class="control"
+            #field
+            [value]="values()[choice.key]"
+            (change)="filter(choice.key, field.value)"
+          >
+            <option value="">
+              All
+              {{
+                choice.key === "city"
+                  ? "cities"
+                  : choice.key === "status"
+                    ? "statuses"
+                    : "reasons"
+              }}
+            </option>
+            @for (option of choice.values; track option) {
+              <option
+                [value]="option"
+                [selected]="values()[choice.key] === option"
+              >
+                {{ option }}
+              </option>
+            }
+          </select></label
+        >
+      }
+      <button uiButton variant="ghost" (click)="reset()">
+        <svg lucideRotateCcw aria-hidden="true" />Reset
+      </button>
+    </div>
+    @if (current(); as active) {
+      <div class="table-scroll">
+        <table>
+          <caption class="sr">
+            Reports, oldest first
+          </caption>
+          <thead>
+            <tr>
+              <th>Report</th>
+              <th>City</th>
+              <th>Reason</th>
+              <th>Age</th>
+              <th>Status</th>
+              <th><span class="sr">View</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visible(); track row.id) {
+              <tr
+                [class.selected]="row.id === active.id"
+                (click)="open(row.id)"
+              >
+                <td>
+                  <button
+                    [id]="'report-' + row.id"
+                    [attr.aria-current]="row.id === active.id ? 'true' : null"
+                    [attr.aria-label]="'View report ' + row.id"
+                  >
+                    #{{ row.id }}
+                  </button>
+                </td>
+                <td>{{ row.city }}</td>
+                <td>{{ row.reason }}</td>
+                <td>{{ row.age }}</td>
+                <td>
+                  <ui-badge
+                    [tone]="row.status === 'Open' ? 'pending' : 'success'"
+                    >{{ row.status }}</ui-badge
+                  >
+                </td>
+                <td><svg lucideChevronRight aria-hidden="true" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer>{{ visible().length }} reports <span>Oldest first</span></footer>
+    } @else {
+      <ui-empty
+        heading="No matching reports"
+        description="Try another city or reason."
+        ><svg lucideInbox aria-hidden="true" /><button
+          uiButton
+          (click)="reset()"
+        >
+          Reset filters
+        </button></ui-empty
+      >
+    }
+  </ui-card>
+  @if (current(); as row) {
+    <ui-card class="post">
+      <button uiButton id="back" variant="ghost" (click)="back()">
+        <svg lucideArrowLeft aria-hidden="true" />Back to reports
+      </button>
+      <div class="line">
+        <h2>Report #{{ row.id }}</h2>
+        <ui-badge [tone]="row.status === 'Open' ? 'pending' : 'success'">{{
+          row.status
+        }}</ui-badge>
+      </div>
+      <div class="author">
+        <strong>{{ row.initials }}</strong>
+        <div>
+          <b>{{ row.name }}</b><small
+            ><svg lucideMapPin aria-hidden="true" /> {{ row.city }} · 24 Dec,
+            09:15</small
+          >
+        </div>
+      </div>
+      <p dir="auto" [lang]="row.lang">{{ row.text }}</p>
+      @if (row.id === 1038) {
+        <div class="art" aria-hidden="true"></div>
+      }
+      <div class="line">
+        <h3><svg lucideFlag aria-hidden="true" /> Report details</h3>
+      </div>
+      <dl>
+        <dt>Reason</dt>
+        <dd>{{ row.reason }}</dd>
+        <dt>Open reports</dt>
+        <dd>{{ row.status === "Open" ? row.count : 0 }}</dd>
+        <dt>Post status</dt>
+        <dd><ui-badge tone="success">Published</ui-badge></dd>
+      </dl>
+    </ui-card>
+  }
+</div>

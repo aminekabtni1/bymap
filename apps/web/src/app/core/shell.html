@@ -1,0 +1,86 @@
+<a
+  class="skip"
+  href="#content"
+  (click)="$event.preventDefault(); content.focus()"
+  >Skip to content</a
+>
+<ng-template #sidebar>
+  <div class="brand">
+    <strong>By<span>Map</span></strong
+    ><small>Backoffice</small>
+    @if (mobile()) {
+      <button
+        uiButton
+        variant="ghost"
+        iconLabel="Close navigation"
+        (click)="drawer.close()"
+      >
+        <svg lucideX aria-hidden="true" />
+      </button>
+    }
+  </div>
+  <nav aria-label="Workspace">
+    <small>Workspace</small>
+    @for (item of items(); track item.icon) {
+      <button
+        [attr.aria-label]="item.label"
+        [attr.aria-current]="active() === item.label ? 'page' : null"
+        (click)="select(item)"
+      >
+        @switch (item.icon) {
+          @case ("shield") {
+            <svg lucideShieldCheck aria-hidden="true" />
+          }
+          @case ("chart") {
+            <svg lucideChartNoAxesCombined aria-hidden="true" />
+          }
+          @case ("history") {
+            <svg lucideHistory aria-hidden="true" />
+          }
+          @case ("campaign") {
+            <svg lucideMegaphone aria-hidden="true" />
+          }
+          @case ("blocks") {
+            <svg lucideBlocks aria-hidden="true" />
+          }
+        }
+        <span>{{ item.label }}</span>
+      </button>
+    }
+  </nav></ng-template
+>
+@if (!mobile()) {
+  <aside><ng-container *ngTemplateOutlet="sidebar" /></aside>
+}
+<dialog
+  #drawer
+  aria-label="Navigation"
+  (click)="$event.target === drawer && drawer.close()"
+>
+  @if (mobile()) {
+    <section><ng-container *ngTemplateOutlet="sidebar" /></section>
+  }
+</dialog>
+<header>
+  <button
+    uiButton
+    variant="ghost"
+    [iconLabel]="
+      mobile()
+        ? 'Open navigation'
+        : collapsed()
+          ? 'Expand sidebar'
+          : 'Collapse sidebar'
+    "
+    (click)="toggle()"
+  >
+    <svg lucidePanelLeft aria-hidden="true" />
+  </button>
+  <b>{{ active() }}</b>
+  <div class="space"></div>
+  <ng-content select="[toolbar]" />
+  @if (account(); as person) {
+    <app-account [person]="person" (logout)="logout.emit()" />
+  }
+</header>
+<main #content id="content" tabindex="-1"><ng-content /><router-outlet /></main>

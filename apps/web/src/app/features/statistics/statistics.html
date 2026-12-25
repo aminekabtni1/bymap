@@ -1,0 +1,172 @@
+<ui-heading
+  heading="Statistics"
+  description="Monitor report activity and moderation performance."
+  ><button
+    uiButton
+    variant="outline"
+    [loading]="state.loading()"
+    [disabled]="state.waiting()"
+    (click)="refresh()"
+  >
+    <svg lucideRefreshCw aria-hidden="true" /> Refresh
+  </button></ui-heading
+>
+<div class="actions">
+  @for (n of [7, 30, 90]; track n) {
+    <button uiButton size="small" variant="outline" (click)="preset(n)">
+      Last {{ n }} days
+    </button>
+  }
+  @if (demo) {
+    <button
+      uiButton
+      size="small"
+      variant="secondary"
+      (click)="preset(30, demo)"
+    >
+      Demo period
+    </button>
+  }
+</div>
+<form [formGroup]="form" (ngSubmit)="apply()">
+  <label
+    >Start date<input
+      class="control"
+      type="date"
+      formControlName="from"
+      required
+  /></label>
+  <label
+    >End date<input class="control" type="date" formControlName="end" required
+  /></label>
+  <label
+    >City<select class="control" formControlName="cityId" (change)="apply()">
+      <option value="">All cities</option>
+      @for (c of cities(); track c.id) {
+        <option [value]="c.id">{{ c.name }}</option>
+      }
+    </select></label
+  >
+  <button uiButton type="submit">Apply</button
+  ><button uiButton variant="ghost" (click)="preset(30, undefined, true)">
+    Clear filters
+  </button>
+</form>
+@if (invalid()) {
+  <p class="error" role="alert">{{ invalid() }}</p>
+}
+@if (state.loading()) {
+  <div role="status" aria-label="Loading statistics">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </div>
+}
+@if (state.error()) {
+  <ui-alert tone="danger"
+    >{{ state.error() }}
+    <button
+      uiButton
+      variant="outline"
+      [disabled]="state.waiting()"
+      (click)="refresh()"
+    >
+      Retry
+    </button></ui-alert
+  >
+}
+@if (chart(); as g) {
+  <p class="period">
+    {{ current().from }} – {{ current().end }} · Africa/Tunis ·
+    {{ g.cityName || (current().cityId ? "Unknown city" : "All cities") }}
+  </p>
+  <div class="metrics">
+    <ui-card
+      ><svg lucideInbox aria-hidden="true" />Reports received<strong>{{
+        g.totals.received
+      }}</strong></ui-card
+    >
+    <ui-card
+      ><svg lucideCircleCheck aria-hidden="true" />Reports handled<strong>{{
+        g.totals.handled
+      }}</strong></ui-card
+    >
+    <ui-card
+      ><svg lucideClock3 aria-hidden="true" />Average handling time<strong>{{
+        duration(g.totals.avgHandlingMs)
+      }}</strong></ui-card
+    >
+  </div>
+  @if (!g.totals.received && !g.totals.handled) {
+    <ui-card
+      ><ui-empty
+        heading="No report activity"
+        description="Try a different city or choose a wider date range."
+        ><button uiButton variant="outline" (click)="preset(90)">
+          Expand to 90 days
+        </button></ui-empty
+      ></ui-card
+    >
+  } @else {
+    <ui-card class="trend"
+      ><div class="line">
+        <div>
+          <h2>Report activity</h2>
+          <p>Reports received and handled over time.</p>
+        </div>
+        <div class="legend">Received <span>Handled</span></div>
+      </div>
+      <app-trend [days]="g.days"
+    /></ui-card>
+  }
+  <div class="split">
+    <ui-card class="bars"
+      ><div class="line">
+        <h2>Reports by city</h2>
+        <div class="legend">Received <span>Handled</span></div>
+      </div>
+      @for (c of g.cities; track c.id) {
+        <div
+          class="group"
+          role="img"
+          [attr.aria-label]="
+            c.name + ', ' + c.received + ' received, ' + c.handled + ' handled'
+          "
+        >
+          <b>{{ c.name }}</b>
+          <div>
+            @for (count of [c.received, c.handled]; track $index) {
+              <div class="bar">
+                <i [style.width.%]="(count / g.max) * 100"></i>{{ count }}
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </ui-card>
+    <ui-card class="performance"
+      ><h2>City performance</h2>
+      <div class="table-scroll">
+        <table aria-label="City performance">
+          <thead>
+            <tr>
+              <th>City</th>
+              <th>Received</th>
+              <th>Handled</th>
+              <th>Avg. time</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of g.cities; track c.id) {
+              <tr>
+                <td>{{ c.name }}</td>
+                <td>{{ c.received }}</td>
+                <td>{{ c.handled }}</td>
+                <td>{{ duration(c.avgHandlingMs) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div></ui-card
+    >
+  </div>
+}

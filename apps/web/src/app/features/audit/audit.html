@@ -1,0 +1,229 @@
+<ui-heading
+  heading="Audit History"
+  description="Review staff actions and changes across the platform."
+  ><button
+    uiButton
+    variant="outline"
+    (click)="load([])"
+    [loading]="state.loading()"
+    [disabled]="state.waiting()"
+  >
+    <svg lucideRefreshCw aria-hidden="true" />Refresh
+  </button></ui-heading
+>
+<form [formGroup]="form">
+  <label
+    >Event type<select
+      class="control"
+      formControlName="kind"
+      (change)="apply()"
+    >
+      <option value="">All events</option>
+      @for (kind of kinds; track kind) {
+        <option [value]="kind">{{ kind }}</option>
+      }
+    </select></label
+  >
+  <label
+    >Rows<select class="control" formControlName="limit" (change)="apply()">
+      @for (size of sizes; track size) {
+        <option [ngValue]="size">{{ size }}</option>
+      }
+    </select></label
+  >
+  @if (form.controls.actorId.value; as actor) {
+    <button uiButton variant="secondary" (click)="apply('')">
+      Actor {{ short(actor) }} ×
+    </button>
+  }
+  <button uiButton variant="ghost" (click)="clear()">Clear filters</button>
+</form>
+@if (state.loading()) {
+  <div role="status" aria-label="Loading audit history">
+    @for (n of [1, 2, 3]; track n) {
+      <div class="skeleton"></div>
+    }
+  </div>
+}
+@if (state.error()) {
+  <ui-alert tone="danger"
+    >{{ state.error() }}
+    <button
+      uiButton
+      variant="outline"
+      [disabled]="state.waiting()"
+      (click)="load([])"
+    >
+      Retry from first page
+    </button></ui-alert
+  >
+}
+@if (state.data(); as data) {
+  <ui-card class="log">
+    @if (data.items.length) {
+      <div class="table-scroll">
+        <table aria-label="Audit history">
+          <thead>
+            <tr>
+              <th>Time · Tunis</th>
+              <th>Staff</th>
+              <th>Event type</th>
+              <th>Action</th>
+              <th>Outcome</th>
+              <th>Target</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of data.items; track e.id) {
+              <tr>
+                <td>
+                  <time [attr.datetime]="e.at">{{ time(e.at) }}</time>
+                </td>
+                <td>
+                  {{ e.role || "Unknown"
+                  }}<small>{{
+                    e.actorId ? short(e.actorId) : "Anonymous"
+                  }}</small>
+                </td>
+                <td>
+                  <ui-badge [tone]="tones[e.kind]">{{ e.kind }}</ui-badge>
+                </td>
+                <td>
+                  <b>{{ action(e) }}</b>
+                </td>
+                <td>
+                  <ui-badge [tone]="tones[e.outcome]">{{ e.outcome }}</ui-badge>
+                </td>
+                <td>
+                  <small>{{ e.targetId ? short(e.targetId) : "—" }}</small>
+                </td>
+                <td>
+                  <button
+                    uiButton
+                    variant="ghost"
+                    [iconLabel]="'View details · ' + action(e)"
+                    (click)="open(e)"
+                  >
+                    <svg lucideChevronRight aria-hidden="true" />
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <ui-empty
+        heading="No matching events"
+        description="Try another event type or clear filters."
+      />
+    }
+    <footer class="line">
+      <b>Page {{ cursors().length + 1 }}</b>
+      <div class="actions">
+        <button
+          uiButton
+          variant="ghost"
+          [disabled]="!cursors().length"
+          (click)="load([])"
+        >
+          First page</button
+        ><button
+          uiButton
+          variant="outline"
+          [disabled]="!cursors().length"
+          (click)="load(cursors().slice(0, -1))"
+        >
+          Previous page</button
+        ><button
+          uiButton
+          variant="outline"
+          [disabled]="!data.nextCursor"
+          (click)="data.nextCursor && next(data.nextCursor)"
+        >
+          Next page
+        </button>
+      </div>
+    </footer></ui-card
+  >
+}
+<dialog #panel aria-labelledby="event-title" (close)="selected.set(null)">
+  <header class="line">
+    <b>Event details</b
+    ><button
+      uiButton
+      iconLabel="Close details"
+      variant="ghost"
+      (click)="panel.close()"
+    >
+      <svg lucideX aria-hidden="true" />
+    </button>
+  </header>
+  @if (selected(); as e) {
+    <section>
+      <div class="actions">
+        <ui-badge [tone]="tones[e.kind]">{{ e.kind }}</ui-badge><ui-badge
+          [tone]="tones[e.outcome]"
+          >{{ e.outcome }}</ui-badge
+        >
+      </div>
+      <h2 id="event-title">{{ action(e) }}</h2>
+      <p>{{ time(e.at) }} · Africa/Tunis</p>
+    </section>
+    <section>
+      <h3>Staff</h3>
+      <p>{{ e.role || "Unknown role" }}</p>
+      <code>{{ e.actorId || "Anonymous" }}</code>
+      @if (e.actorId && e.actorId !== form.controls.actorId.value) {
+        <button
+          uiButton
+          variant="ghost"
+          size="small"
+          (click)="apply(e.actorId)"
+        >
+          Filter by this actor
+        </button>
+      }
+    </section>
+    @if (e.targetId || e.sourceReportId || e.authorId) {
+      <section>
+        <h3>Affected resource</h3>
+        @if (e.targetId) {
+          <p>
+            Target <code>{{ e.targetId }}</code>
+            @if (e.kind === "campaign") {
+              <a [routerLink]="['/campaigns', e.targetId]">View simulation</a>
+            }
+          </p>
+        }
+        @if (e.sourceReportId) {
+          <p>
+            Source report <code>{{ e.sourceReportId }}</code>
+          </p>
+        }
+        @if (e.authorId) {
+          <p>
+            Author <code>{{ e.authorId }}</code>
+          </p>
+        }
+      </section>
+    }
+    @if (e.reason) {
+      <section>
+        <h3>Justification</h3>
+        <p dir="auto">{{ e.reason }}</p>
+      </section>
+    }
+    <section><app-comparison [event]="e" /></section>
+    <details>
+      <summary>Technical information</summary>
+      <p>
+        Event <code>{{ e.id }}</code>
+      </p>
+      <p>
+        Request <code>{{ e.requestId }}</code>
+      </p>
+    </details>
+  }
+</dialog>

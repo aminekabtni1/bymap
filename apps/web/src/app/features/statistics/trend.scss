@@ -1,0 +1,103 @@
+:host {
+  display: block;
+  container-type: inline-size;
+  font-size: var(--meta);
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.plot {
+  height: 168px;
+  margin: 24px 26px 40px 34px;
+  position: relative;
+}
+.grid,
+svg,
+.tick,
+.cursor,
+.tip,
+i {
+  position: absolute;
+}
+.grid {
+  width: 100%;
+  border-top: 1px dashed var(--border);
+}
+.grid span {
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+}
+svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+.received {
+  color: var(--accent);
+  stroke-dasharray: 6 4;
+}
+.handled {
+  color: var(--primary);
+  stroke-width: 3;
+}
+i {
+  background: currentColor;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+i.received {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+}
+.tick {
+  top: calc(100% + 10px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.cursor {
+  height: 100%;
+  border-left: 1px solid var(--control);
+}
+.tip {
+  background: var(--text);
+  color: white;
+  top: 10%;
+  border-radius: var(--radius);
+  padding: 10px;
+  width: 124px;
+  line-height: 1.8;
+}
+.flip {
+  transform: translateX(-100%);
+}
+.tip b {
+  float: right;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+  width: fit-content;
+}
+.table-scroll {
+  max-height: 320px;
+}
+td,
+th {
+  padding: 8px;
+}
+@container (max-width:480px) {
+  .tick:not(:first-of-type):not(:last-of-type) {
+    display: none;
+  }
+  .tip {
+    width: 106px;
+    padding: 6px;
+  }
+}

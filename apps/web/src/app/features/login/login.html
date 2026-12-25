@@ -1,0 +1,111 @@
+<main>
+  <section aria-label="ByMap Backoffice">
+    <header>
+      <strong>By<span>Map</span></strong
+      ><small>Backoffice</small>
+    </header>
+    <div class="intro">
+      <div class="headline">Your cities.<br />One workspace.</div>
+      <p>Review reports and stay connected to communities across ByMap.</p>
+    </div>
+    <div class="map" aria-hidden="true"></div>
+  </section>
+  <article>
+    <form [formGroup]="form" (ngSubmit)="submit()" aria-labelledby="welcome">
+      <div class="eyebrow">Staff access</div>
+      <h1 id="welcome">Welcome back</h1>
+      <p>Sign in to your ByMap workspace.</p>
+      <label for="username">Username</label>
+      <div class="field">
+        <svg lucideUser aria-hidden="true" /><input
+          #userField
+          id="username"
+          name="username"
+          formControlName="username"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          class="control"
+          placeholder="Enter your username"
+          [readOnly]="pending()"
+          [attr.aria-invalid]="username.invalid && username.touched"
+          aria-describedby="user-error"
+        />
+      </div>
+      <small id="user-error" aria-live="polite">
+        @if (username.invalid && username.touched) {
+          {{
+            username.hasError("maxlength")
+              ? "Use at most 80 characters."
+              : "Enter your username."
+          }}
+        }
+      </small>
+      <label for="password">Password</label>
+      <div class="field">
+        <svg lucideLockKeyhole aria-hidden="true" /><input
+          #passField
+          id="password"
+          name="password"
+          formControlName="password"
+          autocomplete="current-password"
+          required
+          [type]="visible() ? 'text' : 'password'"
+          class="control"
+          placeholder="Enter your password"
+          [readOnly]="pending()"
+          [attr.aria-invalid]="password.invalid && password.touched"
+          aria-describedby="pass-error"
+        />
+        <button
+          uiButton
+          variant="ghost"
+          [iconLabel]="visible() ? 'Hide password' : 'Show password'"
+          (click)="visible.set(!visible())"
+        >
+          @if (visible()) {
+            <svg lucideEyeOff aria-hidden="true" />
+          } @else {
+            <svg lucideEye aria-hidden="true" />
+          }
+        </button>
+      </div>
+      <small id="pass-error" aria-live="polite">
+        @if (password.invalid && password.touched) {
+          {{
+            password.hasError("maxlength")
+              ? "Use at most 256 characters."
+              : "Enter your password."
+          }}
+        }
+      </small>
+      <button
+        uiButton
+        type="submit"
+        size="large"
+        [loading]="pending()"
+        [disabled]="waiting()"
+      >
+        {{ pending() ? "Signing in…" : "Sign in" }}
+        @if (!pending()) {
+          <svg lucideArrowRight aria-hidden="true" />
+        }
+      </button>
+      <div class="notice">
+        @if (message()) {
+          <ui-alert tone="danger">{{ message() }}</ui-alert>
+        } @else if (expired()) {
+          <ui-alert tone="info"
+            >Your session has expired. Please sign in again.</ui-alert
+          >
+        } @else {
+          <small
+            ><svg lucideShieldCheck aria-hidden="true" />Authorized staff
+            only</small
+          >
+        }
+      </div>
+    </form>
+  </article>
+</main>

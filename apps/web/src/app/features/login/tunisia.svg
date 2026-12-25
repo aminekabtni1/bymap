@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 460">
+<defs><pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.8" fill="#c0cbd7"/></pattern>
+<g id="spot"><circle r="17" fill="currentColor" opacity=".12"/><circle r="9" fill="white" stroke="currentColor" stroke-width="2"/><circle r="4.6" fill="currentColor"/></g></defs>
+<g fill="none" stroke="#dadfe9" stroke-dasharray="4 7"><path d="M55 142h540M55 308h540M192 20v410M442 20v410"/><circle cx="317" cy="221" r="182"/><circle cx="317" cy="221" r="136"/></g>
+<path fill="url(#dots)" d="M218 51L247 37 279 29 311 14 328 19 340 43 353 51 375 37 390 38 382 60 361 74 349 85 359 104 376 110 383 135 377 155 364 171 348 179 314 201 311 219 337 233 360 229 374 241 406 251 421 244 431 259 411 283 386 294 366 314 336 328 334 351 321 364 337 425 311 444 304 387 277 347 253 308 209 275 202 251 212 234 200 218 214 196 232 180 239 151 226 132 232 107 218 89Z"/>
+<path fill="url(#dots)" d="M352 204l17 3 3 14-21 3z"/>
+<g fill="none" stroke="#00847c" stroke-dasharray="4 5" stroke-width="1.6"><path d="M330 55Q318 91 356 113L377 137 349 174Q315 145 278 163"/></g>
+<g color="#007a74"><use href="#spot" x="330" y="55"/><use href="#spot" x="356" y="113"/><use href="#spot" x="349" y="174"/></g>
+<g color="#69569a"><use href="#spot" x="278" y="163"/><use href="#spot" x="377" y="137"/></g>
+<g font-family="system-ui,sans-serif" font-size="16" font-weight="600" fill="#34394e" stroke="#f4f5fa" stroke-width="5" paint-order="stroke"><text x="352" y="53">Tunis</text><text x="382" y="111">Sousse</text><text x="401" y="145">Mahdia</text><text x="372" y="183">Sfax</text><text x="251" y="169" text-anchor="end">Sidi Bouzid</text></g></svg>

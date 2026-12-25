@@ -1,0 +1,133 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  gap: 20px;
+  align-items: start;
+  container-type: inline-size;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 17px;
+}
+h2,
+section,
+.choice,
+.dates,
+dl {
+  display: flex;
+  gap: 12px;
+}
+h2 {
+  align-items: center;
+  font-size: var(--card);
+  margin-bottom: 22px;
+}
+svg {
+  color: var(--primary);
+  flex: none;
+  width: 20px;
+}
+button svg {
+  color: inherit;
+}
+label,
+legend {
+  font-weight: 600;
+  font-size: var(--small);
+}
+label {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.control {
+  min-width: 0;
+  font-weight: 500;
+}
+.choice label {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  justify-content: center;
+  cursor: pointer;
+}
+.choice label:has(:checked) {
+  color: var(--hover);
+  border-color: var(--primary);
+  background: var(--active);
+}
+input {
+  accent-color: var(--primary);
+}
+legend {
+  margin-bottom: 6px;
+}
+small {
+  color: var(--secondary);
+  margin-top: -10px;
+}
+.summary {
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--background);
+  overflow-wrap: anywhere;
+}
+h3 {
+  margin: 10px 0 4px;
+}
+dl {
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+dl div {
+  flex: 1 1 155px;
+}
+dt {
+  color: var(--secondary);
+  font-size: var(--small);
+}
+dd {
+  margin: 4px 0;
+  font-weight: 600;
+}
+section {
+  padding-top: 18px;
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+}
+section p {
+  margin-top: 5px;
+  font-size: var(--small);
+}
+@media (max-width: 1180px) {
+  .dates {
+    flex-wrap: wrap;
+  }
+  .dates label {
+    flex-basis: 145px;
+  }
+}
+@media (max-width: 890px) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  ui-card {
+    padding: 14px;
+  }
+  .dates {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  h2 {
+    gap: 6px;
+  }
+}

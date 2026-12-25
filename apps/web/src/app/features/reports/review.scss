@@ -1,0 +1,135 @@
+header,
+.line,
+.author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header,
+.line {
+  justify-content: space-between;
+}
+header {
+  padding: 10px 14px 10px 20px;
+  position: sticky;
+  top: 0;
+  background: white;
+  border-bottom: 1px solid var(--border);
+  z-index: 1;
+}
+h2 {
+  font-size: 18px;
+}
+article {
+  padding: 18px 20px;
+  font-size: var(--small);
+}
+small {
+  display: block;
+  margin-top: 4px;
+}
+section {
+  margin-block: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(var(--active), white 68px);
+}
+.author strong {
+  background: var(--violet);
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  flex: none;
+}
+.author svg {
+  color: var(--primary);
+  width: 14px;
+  height: 14px;
+}
+p[dir] {
+  margin-block: 12px;
+  color: var(--text);
+  white-space: pre-wrap;
+  line-height: 1.75;
+  font-size: 15px;
+}
+p:dir(rtl) {
+  font-size: 17px;
+}
+h3,
+.readonly {
+  margin: 18px 0 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.choices button {
+  font-size: var(--small);
+  padding: 6px;
+  color: var(--danger);
+  border-color: var(--border);
+  justify-content: start;
+  padding-inline-start: 12px;
+}
+.choices [data-action="dismiss"] {
+  color: var(--hover);
+}
+.choices [data-action="warn"] {
+  color: var(--warning);
+}
+.choices button[aria-pressed="true"] {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 7%, white);
+}
+label {
+  display: block;
+  margin: 16px 0 6px;
+  font-weight: 650;
+}
+textarea {
+  resize: vertical;
+  display: block;
+  scroll-margin: 72px;
+}
+#validation small:first-child {
+  color: var(--danger);
+}
+#impact {
+  margin: 10px 0;
+  color: var(--text);
+}
+form {
+  scroll-margin-block-end: var(--space-5);
+}
+form button {
+  width: 100%;
+  min-height: 44px;
+}
+ui-alert,
+details {
+  margin-bottom: 12px;
+}
+summary {
+  cursor: pointer;
+}
+@media (max-width: 380px) {
+  article {
+    padding: 12px;
+  }
+  .choices button {
+    font-size: 12px;
+    padding: 5px;
+    gap: 4px;
+  }
+  .choices svg {
+    width: 15px;
+  }
+}

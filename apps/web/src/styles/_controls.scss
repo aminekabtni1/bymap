@@ -1,0 +1,61 @@
+.control {
+  width: 100%;
+  padding: 9px var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  transition: border-color var(--fast);
+  min-height: 42px;
+}
+.control:focus {
+  border-color: var(--primary);
+}
+.control[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+:disabled {
+  cursor: not-allowed;
+  color: var(--disabled);
+  background: var(--background);
+}
+.table-scroll {
+  overflow: auto;
+  border-radius: inherit;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: var(--small);
+  white-space: nowrap;
+}
+th,
+td {
+  padding: var(--space-4);
+  text-align: start;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  font-size: var(--meta);
+  font-weight: 600;
+  background: #f9fafc;
+  color: var(--secondary);
+  padding-block: var(--space-3);
+}
+tbody tr:hover {
+  background: var(--background);
+}
+tbody tr.selected {
+  background: var(--active);
+  box-shadow: inset 3px 0 var(--primary);
+}
+.numeric {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 767px) {
+  .control {
+    font-size: 1rem;
+    min-height: 44px;
+  }
+}

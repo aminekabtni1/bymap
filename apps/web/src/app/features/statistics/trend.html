@@ -1,0 +1,67 @@
+<div
+  class="plot"
+  #plot
+  (pointermove)="move($event, plot)"
+  (pointerleave)="hover.set(null)"
+  aria-hidden="true"
+>
+  @for (n of [0, 1, 2, 3, 4]; track n) {
+    <div class="grid" [style.bottom.%]="25 * n">
+      <span>{{ n * scale() }}</span>
+    </div>
+  }
+  @for (s of points(); track s.key) {
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" [class]="s.key">
+      <polyline [attr.points]="s.line" vector-effect="non-scaling-stroke" />
+    </svg>
+    @if (days().length <= 10) {
+      @for (dot of s.dots; track $index) {
+        <i [class]="s.key" [style.left.%]="dot.x" [style.top.%]="dot.y"></i>
+      }
+    }
+  }
+  @for (i of ticks(); track i) {
+    <span class="tick" [style.left.%]="percent(i)">
+      @if (days()[i]; as tick) {
+        {{ label(tick.day) }}
+      }
+    </span>
+  }
+  @let index = hover();
+  @if (index !== null) {
+    @if (days()[index]; as d) {
+      <div class="cursor" [style.left.%]="percent(index)"></div>
+      <div
+        class="tip"
+        [style.left.%]="percent(index)"
+        [class.flip]="percent(index) > 50"
+      >
+        {{ label(d.day) }} {{ d.day.slice(0, 4) }}<br />Received
+        <b>{{ d.received }}</b><br />Handled <b>{{ d.handled }}</b>
+      </div>
+    }
+  }
+</div>
+<details>
+  <summary>Daily data</summary>
+  <div class="table-scroll">
+    <table aria-label="Daily activity">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th class="numeric">Received</th>
+          <th class="numeric">Handled</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (d of days(); track d.day) {
+          <tr>
+            <td>{{ d.day }}</td>
+            <td class="numeric">{{ d.received }}</td>
+            <td class="numeric">{{ d.handled }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</details>

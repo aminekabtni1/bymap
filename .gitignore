@@ -1,0 +1,31 @@
+# Private selection material and working notes
+/local-context/
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.pfx
+# Development and build outputs
+node_modules/
+.angular/
+.cache/
+dist/
+out-tsc/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+.DS_Store
+Thumbs.db
+
+.vscode/
+.idea/
+blob-report/
+playwright/.auth/
+*.har
+*.trace.zip
+*.mongodump
+*.local

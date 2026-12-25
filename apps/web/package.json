@@ -1,0 +1,31 @@
+{
+  "name": "@bymap/web",
+  "private": true,
+  "scripts": {
+    "dev": "ng serve",
+    "build": "ng build",
+    "typecheck": "ngc --noEmit -p tsconfig.json && tsc --ignoreConfig --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --types node playwright.config.ts tests/design.spec.ts tests/auth.spec.ts tests/server.mts tests/moderation.spec.ts tests/insights.spec.ts tests/campaigns.spec.ts tests/accessibility.spec.ts",
+    "preview": "ng serve --port 4300",
+    "test": "ng build && playwright test"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/router": "22.3.4",
+    "@fontsource-variable/cairo": "^5",
+    "@fontsource-variable/montserrat": "^5",
+    "@lucide/angular": "1.96.0",
+    "rxjs": "~7.8.2",
+    "tslib": "^2"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "@playwright/test": "^1.66.1",
+    "@axe-core/playwright": "^4.11.0"
+  }
+}
