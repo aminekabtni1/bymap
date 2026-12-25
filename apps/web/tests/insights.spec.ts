@@ -1,13 +1,12 @@
-import { gate } from "./harness";
 import { test, expect, type Page } from "@playwright/test";
-import { enter, inspect, useIsolatedApi } from "./harness";
+import { gate, enter, inspect, useIsolatedApi } from "./harness";
 import {
   aggregate,
   duration,
 } from "../src/app/features/statistics/calculations";
 import { shift, validate } from "../src/app/features/statistics/calendar";
 const date = "2025-04-01T10:00:00Z";
-useIsolatedApi(date);
+useIsolatedApi(date, false, "test");
 test.use({ actionTimeout: 8000 });
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
@@ -256,8 +255,23 @@ test("administrator filters, cursor history, read-only keyboard drawer and respo
 test("interview • one real removal, five closures, updated city and administrator evidence", async ({
   page: p,
 }) => {
+  async function showQuarter() {
+    const [response] = await Promise.all([
+      p.waitForResponse((r) => {
+        const url = new URL(r.url());
+        return (
+          url.pathname === "/api/v1/stats" &&
+          url.searchParams.get("from") === "2025-01-02" &&
+          url.searchParams.get("to") === "2025-04-02"
+        );
+      }),
+      click(p, "Last 90 days"),
+    ]);
+    expect(response.status()).toBe(200);
+    await expect(p.locator("app-trend tbody tr")).toHaveCount(90);
+  }
   await start(p, "/stats", "moderator");
-  await click(p, "Last 90 days");
+  await showQuarter();
   await expect(stats(p).first()).toHaveText("150");
   await expect(stats(p).nth(1)).toHaveText("90");
   const city = p
@@ -269,12 +283,26 @@ test("interview • one real removal, five closures, updated city and administra
   await expect(button(p, "Audit History")).toHaveCount(0);
   await shot(p, "moderator");
   await click(p, "Moderation");
-  await p.locator("#review-600000000000000000000091").click();
+  await p
+    .getByRole("row")
+    .filter({ hasText: "600000000000000000000091" })
+    .getByRole("button", { name: "Review" })
+    .click();
   await click(p, "Remove post");
   const reason = "Fraudulent payment request confirmed. طلب دفع مشبوه.";
-  await expect(p.locator("#justification")).toBeFocused();
-  await p.keyboard.insertText(reason);
-  await p.locator("app-review button[type=submit]").click();
+  const field = p.getByLabel("Justification (required)");
+  await expect(field).toBeFocused();
+  await field.fill(reason);
+  await expect(field).toHaveValue(reason);
+  const [decision] = await Promise.all([
+    p.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" &&
+        r.url().endsWith("/reports/600000000000000000000091/decisions"),
+    ),
+    click(p, "Remove post and close 5 reports"),
+  ]);
+  expect(decision.status()).toBe(201);
   await expect(p.getByText("Post removed. 5 reports closed.")).toBeVisible();
   const state = await inspect(91);
   expect(state).toMatchObject({
@@ -286,7 +314,7 @@ test("interview • one real removal, five closures, updated city and administra
   for (let n = 92; n <= 95; n++)
     expect((await inspect(n)).decision).toBe(state.decision);
   await click(p, "Statistics");
-  await click(p, "Last 90 days");
+  await showQuarter();
   await expect(stats(p).first()).toHaveText("150");
   await expect(stats(p).nth(1)).toHaveText("95");
   await expect(city).toHaveText("18");
@@ -297,11 +325,25 @@ test("interview • one real removal, five closures, updated city and administra
   await expect(p).toHaveURL(/reports$/);
   await p.getByRole("button", { name: "Account" }).click();
   await click(p, "Sign out");
+  await expect(p).toHaveURL(/\/login$/);
   await enter(p, "admin");
+  await expect(p).toHaveURL(/\/reports$/);
   await click(p, "Audit History");
-  await kind(p, "moderation");
-  await expect(rows(p).first()).toContainText("Removed post");
-  await rows(p).first().locator("button").click();
+  const [historyResponse] = await Promise.all([
+    p.waitForResponse(
+      (r) =>
+        r.url().includes("/api/v1/audit?") &&
+        new URL(r.url()).searchParams.get("kind") === "moderation",
+    ),
+    kind(p, "moderation"),
+  ]);
+  expect(historyResponse.status()).toBe(200);
+  const latest = rows(p).first();
+  await expect(latest).toContainText("Removed post");
+  await expect(latest).toContainText("5000…000091");
+  await latest
+    .getByRole("button", { name: "View details · Removed post" })
+    .click();
   const panel = p.getByRole("dialog");
   await expect(panel).toContainText("500000000000000000000091");
   await expect(panel.locator("[dir=auto]")).toHaveText(reason);

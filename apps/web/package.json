@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "ng serve",
     "build": "ng build",
-    "typecheck": "ngc --noEmit -p tsconfig.json && tsc --ignoreConfig --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --types node playwright.config.ts tests/design.spec.ts tests/auth.spec.ts tests/server.mts tests/moderation.spec.ts tests/insights.spec.ts tests/campaigns.spec.ts tests/accessibility.spec.ts tests/ci-reporter.ts",
+    "typecheck": "ngc --noEmit -p tsconfig.json && tsc --ignoreConfig --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --types node playwright.config.ts tests/design.spec.ts tests/auth.spec.ts tests/server.mts tests/moderation.spec.ts tests/insights.spec.ts tests/campaigns.spec.ts tests/accessibility.spec.ts tests/ci-reporter.ts tests/ci-reporter.spec.ts",
     "preview": "ng serve --port 4300",
     "test": "ng build && playwright test"
   },

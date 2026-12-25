@@ -4,8 +4,12 @@ import { once } from "node:events";
 let child: ChildProcess;
 let api: string;
 let password: string;
-export function useIsolatedApi(fixedTime = "", emptyCity = false) {
-  test.beforeAll(async () => {
+export function useIsolatedApi(
+  fixedTime = "",
+  emptyCity = false,
+  scope: "suite" | "test" = "suite",
+) {
+  const start = async () => {
     child = fork("tests/server.mts", {
       env: {
         ...process.env,
@@ -22,14 +26,21 @@ export function useIsolatedApi(fixedTime = "", emptyCity = false) {
     if (!result?.port) throw Error("Isolated API unavailable");
     api = "http://127.0.0.1:" + result.port;
     password = result.password;
-  });
-  test.afterAll(async () => {
+  };
+  const stop = async () => {
     if (child?.connected) {
       const done = once(child, "exit");
       child.disconnect();
       await done;
     }
-  });
+  };
+  if (scope === "test") {
+    test.beforeEach(start);
+    test.afterEach(stop);
+  } else {
+    test.beforeAll(start);
+    test.afterAll(stop);
+  }
   test.beforeEach(async ({ page }) => attach(page));
 }
 export async function attach(page: Page) {
