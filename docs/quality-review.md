@@ -27,7 +27,7 @@ Paths under modules refer to apps/api/src/modules. API test names resolve under 
 |V|Quiet hours and rolling cap including future reservations|campaigns/scheduling.ts|scheduling and campaigns, 08:00 allowed, 22:00 shifted, two per rolling day with exact 24h boundary|
 |V|Simulation only, scheduling tests|campaigns/routes.ts, service.ts|Plan and concurrency tests, no delivery client|
 
-CI and final submission packaging remain **Deferred to Step 14 or Step 15**.
+This is the historical Step 13 baseline. See [current CI](ci.md) and the [submission matrix](requirements.md) for later work.
 
 ## Findings and changes
 
@@ -91,7 +91,7 @@ Passed npm ci, format, lint, strict typecheck, build, both npm audits, formal co
 
 During development one isolated API setup timed out under installation load. A first full browser pass during edits had four failures (accessible label, account focus, moderator redirect and preview startup). After the control fixes and disabling rebuilds in the test server, the unchanged full suite passed. One ad hoc Docker campaign check failed before its exact assertion was isolated. Both subsequent runs passed, including an explicit wait for all zone options. No test retries or suppressions were configured.
 
-Ready for Step 14 with the supported Node runtime, Chrome, a replica set and an isolated test port. Step 15 should refresh evaluator dates, recheck dependency advisories and inspect the actual Git staging area before submission.
+The current browser suite adds two reporter tests. The original counts above describe the earlier benchmark revision.
 
 <details>
 <summary>Dependency evidence · 23 original findings</summary>

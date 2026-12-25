@@ -2,9 +2,9 @@ openapi: 3.0.3
 info:
   title: ByMap | Moderation console
   version: 1.0.0
-  description: Proposed contract for the PRD-01 internship exercise. All identifiers are lowercase MongoDB
+  description: Implemented PRD-01 API. Public resource IDs are lowercase MongoDB
     ObjectId strings. Use UTC instants on the wire except for statistics dates in Africa/Tunis. Dates and examples
-    are synthetic. Campaign operations are optional and never deliver notifications. The staff role in the
+    are synthetic. Campaign simulations never deliver notifications. The staff role in the
     database is authoritative. This contract does not expose a public report ingestion route.
 servers:
 - url: /api/v1
@@ -76,6 +76,10 @@ paths:
           $ref: '#/components/responses/E400'
         '401':
           $ref: '#/components/responses/E401'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
         '429':
           $ref: '#/components/responses/E429'
         '503':
@@ -257,6 +261,10 @@ paths:
           $ref: '#/components/responses/E404'
         '409':
           $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
         '429':
           $ref: '#/components/responses/E429'
         '503':
@@ -424,6 +432,10 @@ paths:
           $ref: '#/components/responses/E404'
         '409':
           $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
         '429':
           $ref: '#/components/responses/E429'
         '503':
@@ -1146,6 +1158,18 @@ components:
             $ref: '#/components/schemas/Error'
     E409:
       description: Stale version, closed report, incompatible state or idempotency key reused differently.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E413:
+      description: JSON body exceeds the login limit of 8 KiB or the general limit of 100 KiB.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E415:
+      description: Unsupported request body encoding.
       content:
         application/json:
           schema:
