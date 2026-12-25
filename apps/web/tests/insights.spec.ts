@@ -32,7 +32,7 @@ async function shot(p: Page, name: string, selector?: string) {
   await p.evaluate(() => document.fonts.ready.then(() => true));
 
   const options = {
-    path: "../../local-context/screenshots/step-11/" + name + ".png",
+    path: "../../local-context/screenshots/insights/" + name + ".png",
     style:
       "app-account span,app-account strong{color:transparent!important;background:#dfe2ea!important;border-radius:6px}",
   };

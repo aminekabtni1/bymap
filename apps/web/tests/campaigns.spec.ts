@@ -38,7 +38,7 @@ async function shot(p: Page, name: string, selector?: string) {
   if (!process.env["CAMPAIGN_SHOTS"]) return;
   await p.evaluate(() => document.fonts.ready.then(() => true));
   const options = {
-    path: "../../local-context/screenshots/step-12/" + name + ".png",
+    path: "../../local-context/screenshots/campaigns/" + name + ".png",
     style:
       "app-account span,app-account strong{color:transparent!important;background:#dfe2ea!important;border-radius:6px}",
   };

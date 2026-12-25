@@ -52,7 +52,11 @@ Use .control on inputs, textareas and selects. Wrap semantic tables with .table-
 
 With dependencies installed, run `npm run preview` from the repository root. Open http://localhost:4300/ui-preview. Switch Preview as to inspect role visibility, try the filters, select report 1039 for Arabic and open UI library. The statistics, history and campaign items show component states only. Angular replaces app.routes.ts only during development. Production builds have no preview import and nginx rejects the path.
 
-Run `npm run test:web` with Google Chrome installed. To use Playwright Chromium instead, install it with `npx playwright install chromium` and set BROWSER_CHANNEL to chromium. Tests reuse the local server or launch one automatically. The root test script runs the isolated backend suite first and requires the replica set. Review screenshots stay under the ignored local-context/screenshots/step-8 directory.
+Run `npm run test:web` with Google Chrome installed. To use Playwright Chromium instead, install it with `npx playwright install chromium` and set BROWSER_CHANNEL to chromium. Playwright starts a dedicated server on port 4313. The browser fixtures require a writable MongoDB replica set.
+
+### Accessibility checks
+
+The representative keyboard and layout test covers widths from 320 to 1920 pixels. Automated axe checks with WCAG 2.0 and 2.1 A and AA tags found no violations in the sampled login, queue, decision, account, statistics, audit, campaign and mobile navigation states in Chrome, Firefox and WebKit. This sample does not establish WCAG conformance or cover physical devices, Safari or assistive technologies.
 
 ## Statistics and history
 

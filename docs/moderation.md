@@ -170,4 +170,4 @@ Start MongoDB and run `npm run test:web` with Chrome installed. The Playwright h
 
 To watch just the five-report case from the repository root, run `npm exec -w apps/web -- playwright test tests/moderation.spec.ts --grep "A: three clicks" --headed`. The test opens report ending 091, selects Remove post, types the reason and submits. Verify the receipt closes five, the open count goes from 60 to 55, the historical receipt stays intact and report 101 remains open. The fixture checks database integrity and one moderation event for this post. B keeps post 096, C drops the first warning response before replay, D verifies admin suspension, and F uses two contexts on reports 099 and 100. See [seed scenarios](seed-data.md) for the complete identifiers.
 
-Set REVIEW_SHOTS=1 for local visual captures during the moderation suite. They are written under ignored local-context/screenshots/step-10. The staff identity is masked.
+Set REVIEW_SHOTS=1 for local visual captures during the moderation suite. They are written under ignored local-context/screenshots/moderation. The staff identity is masked.

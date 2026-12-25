@@ -1,6 +1,6 @@
 # ByMap visual direction
 
-Reference [ByMap’s English homepage](https://bymap.tn/en/), reviewed on 24 December 2026. Use the visual language for an original staff application. Keep the public site and real ByMap services separate from the local demo. Do not copy its source, remote-load its assets, or assume permission to use a logo. A text wordmark is sufficient. Cite the source and licenses for any fonts and icons actually used.
+[ByMap’s English homepage](https://bymap.tn/en/) informed the palette and typography. The staff console uses a text wordmark and locally bundled [fonts and icons](../README.md#sources-and-assets).
 
 ## Visual tokens
 

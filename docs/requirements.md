@@ -1,6 +1,6 @@
 # Assessment traceability
 
-The core is required. Two extensions were selected. The private brief is summarized here without including the source document. Paths in the tables are relative to [API source](../apps/api/src/), [Angular source](../apps/web/src/app/), [API tests](../apps/api/test/) and [browser tests](../apps/web/tests/). Routes share the `/api/v1` prefix. API test names use `.test.ts` and browser names use `.spec.ts`.
+The matrix covers core requirements and two optional extensions. Paths in the tables are relative to [API source](../apps/api/src/), [Angular source](../apps/web/src/app/), [API tests](../apps/api/test/) and [browser tests](../apps/web/tests/). Routes share the `/api/v1` prefix. API test names use `.test.ts` and browser names use `.spec.ts`.
 
 ## Product and engineering
 
@@ -29,15 +29,14 @@ An action means a committed moderation decision or campaign simulation. These wr
 
 ## Delivery and rules
 
-| Requirement                                                        | Class            | Implementation and verification                                                                             | Status                                                         |
-| ------------------------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Public GitHub source with API, UI, seed and tests                  | Required         | [Repository](https://github.com/aminekabtni1/bymap), apps and scripts. Visibility inspected through GitHub. | Public baseline verified, final push pending                   |
-| Install, accounts, technical choices, assumptions and known limits | Required         | [README](../README.md), [demo](demo.md), [decisions](technical-decisions.md), fresh Compose rehearsal       | Verified locally                                               |
-| Synthetic data and attributed assets                               | Required         | [Seed guide](seed-data.md), [sources](../README.md#sources-and-assets), local fonts and icons               | Reviewed                                                       |
-| No committed secrets                                               | Required         | Ignored .env, placeholder .env.example, generated demo values, Git path and pattern scan                    | No matches in reviewed material                                |
-| Declare AI use and explain decisions individually                  | Required         | [Disclosure](../README.md#use-of-ai), [decision records](technical-decisions.md)                            | Disclosure included, oral explanation belongs to the candidate |
-| English or French documentation                                    | Required         | English throughout the submission guide                                                                     | Provided                                                       |
-| Short demo video                                                   | Optional         | [Still-image walkthrough](walkthrough.md) provided separately                                               | Video omitted                                                  |
-| Send public link and brief summary before deadline                 | Candidate action | Confirm the assessed commit on main and reply to the original invitation                                    | Pending candidate action                                       |
+| Requirement                                                        | Class    | Implementation and verification                                                                             | Status                          |
+| ------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Public GitHub source with API, UI, seed and tests                  | Required | [Repository](https://github.com/aminekabtni1/bymap), apps and scripts. Visibility inspected through GitHub. | Public repository verified      |
+| Install, accounts, technical choices, assumptions and known limits | Required | [README](../README.md), [demo](demo.md), [decisions](technical-decisions.md), fresh Compose rehearsal       | Verified locally                |
+| Synthetic data and attributed assets                               | Required | [Seed guide](seed-data.md), [sources](../README.md#sources-and-assets), local fonts and icons               | Reviewed                        |
+| No committed secrets                                               | Required | Ignored .env, placeholder .env.example, generated demo values, Git path and pattern scan                    | No matches in reviewed material |
+| Declare AI use and explain decisions individually                  | Required | [Disclosure](../README.md#use-of-ai), [decision records](technical-decisions.md)                            | Documented in the README        |
+| English or French documentation                                    | Required | English throughout the submission guide                                                                     | Provided                        |
+| Short demo video                                                   | Optional | [Still-image walkthrough](walkthrough.md) provided separately                                               | Video omitted                   |
 
-The [demo](demo.md) is designed for an eight-minute presentation with time left for questions. The candidate should verify the deadline against the original invitation.
+The [demo](demo.md) is designed for an eight-minute presentation with time left for questions.

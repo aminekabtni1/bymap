@@ -10,20 +10,24 @@ A conditional post version update, atomic increments, transactional audit receip
 
 ## Measured local workload
 
-These are the [Step 13 measurements](quality-review.md#controlled-measurements), not a new capacity test. Run `npm run benchmark` against a local replica set. The guarded fixture uses 1,000 residents, 5,000 posts, 10,000 reports (9,910 open) and 89 historical decisions. No demonstration records are modified.
+Run `npm run benchmark` against a local replica set. The guarded fixture uses 1,000 residents, 5,000 posts, 10,000 reports (9,910 open) and 89 historical decisions. No demonstration records are modified.
 
 Windows, Node 22.24 and Docker MongoDB 8. One warmup and 20 sequential authenticated Supertest loopback requests per operation. Median uses the middle pair and p95 uses nearest rank. There were zero request errors. The following database figures come from separate execution plans and cannot be subtracted from HTTP times.
 
-| Operation         | Median ms | p95 ms | Representative database work                                |
-| ----------------- | --------: | -----: | ----------------------------------------------------------- |
-| Queue             |     16.73 |  21.43 | 26 documents                                                |
-| City              |     17.15 |  19.51 | 26 documents                                                |
-| City and spam     |     20.08 |  22.13 | 101 documents                                               |
-| Next cursor       |     17.19 |  21.09 | 51 documents                                                |
-| Detail            |     22.44 |  25.78 | 5 reports on the post                                       |
-| 30-day statistics |     56.07 |  72.92 | 10,000 arrivals and 90 closures                             |
-| Audit             |     32.47 |  71.73 | 26 events                                                   |
-| City simulation   |     75.10 | 124.65 | 204 active users, 408 reservation keys, full plan persisted |
+The fixture uses deterministic relationships, dates and report distributions. Each run generates its own database namespace, secrets and command keys. Cleanup targets only that namespace. The bytes column reports the final response for each operation. The execution plans show documents examined, keys examined and elapsed milliseconds.
+
+| Operation   | Median / p95 (ms) | Bytes | Separate execution plan (documents / keys / ms)                             |
+| ----------- | ----------------: | ----: | --------------------------------------------------------------------------- |
+| Queue       |     16.73 / 21.43 |  5064 | status, createdAt, id · 26 / 26 / 2                                         |
+| City        |     17.15 / 19.51 |  5064 | status, cityId, createdAt, id · 26 / 26 / 0                                 |
+| City + spam |     20.08 / 22.13 |  4992 | status, cityId, createdAt, id · 101 / 101 / 1                               |
+| Cursor      |     17.19 / 21.09 |  5064 | queue index · 51 / 51 / 5                                                   |
+| Detail      |     22.44 / 25.78 |   615 | postId, status · 5 / 5 / 1                                                  |
+| 30 days     |     56.07 / 72.92 | 15911 | createdAt, id · 10000 / 10000 / 41. Closures used queue index · 90 / 90 / 5 |
+| History     |     32.47 / 71.73 |  6408 | descending at, id · 26 / 26 / 0                                             |
+| Simulation  |    75.10 / 124.65 |   268 | cityId, status · 204 / 204 / 0. Partial userId, scheduledAt · 0 / 408 / 2   |
+
+The simulation persisted a complete plan for 204 active recipients. The 30-day statistics query scanned all arrivals but relatively few closures. A different closure rate could change the query plan.
 
 The initial production bundle measured 401.53 kB raw and 87.48 kB estimated transfer. The workload measures local latency under low concurrency. It does not model WAN latency, failover, traffic spikes or a mature closure distribution. Compare percentiles under representative load before adding indexes or infrastructure.
 

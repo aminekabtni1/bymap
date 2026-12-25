@@ -92,16 +92,6 @@ The application exposes inserts and reads only. There is no audit mutation route
 
 Define retention, legal holds and replay windows before moving old records. Archive time partitions to access-controlled, retention-locked storage, reconcile counts, test restoration and keep actor and decision references resolvable. Keep active idempotency receipts available for the full retry window. Plan separate access-history retention as reads grow. Archival and export are outside this release.
 
-## Dependency review at Step 6
-
-For the current toolchain and resolution of development findings see [Step 13](quality-review.md).
-
-Before migration the production audit counted two critical package findings from one dependency chain. The direct API dependency mongoose 8.24.15 required mongodb ~6.20.0 and installed 6.20.0. The driver advisories were [GHSA-qmhq-mh7j-xr7c](https://github.com/advisories/GHSA-qmhq-mh7j-xr7c), [GHSA-77w5-j825-v4qm](https://github.com/advisories/GHSA-77w5-j825-v4qm) and [GHSA-c5cf-gf4q-92vj](https://github.com/advisories/GHSA-c5cf-gf4q-92vj). Mongoose inherited the finding. The installation uses a replica-set URI without SRV or OIDC. The code does use transaction timeouts.
-
-The first stable driver line beyond the combined affected range is 7.9. Mongoose 9.12.0 still selected 7.8.0. The API now pins mongoose 9.13.6 with its supported ~7.9 driver, locked to 7.9.1. See the [Mongoose 9 migration guide](https://mongoosejs.com/docs/migrating_to_9.html). Node 22.14.0 satisfies the runtime requirement. The existing Node 22 images and TypeScript 5.9.3 remain in place. Validation hooks already use synchronous functions, ObjectIds use hexadecimal strings and updates use operators. UUID keys remain strings. The negative enum tests set invalid values on documents before saving to exercise runtime validators under stricter create types. No schema, index or data migration is required.
-
-The full npm audit fell from 25 findings to 23. The production-only audit fell from two to zero. The remaining 4 critical, 5 high and 14 moderate findings concern development tooling. Angular build 20.3.43 pins Vite 7.3.7 and expects Vitest ^3.1.1. Vitest 3.2.6 requires tinypool ^1.1.1. The affected ranges extend past these supported lines. npm suggests major changes to Angular build and Vitest plus a CLI downgrade. Other tooling findings include ESLint, CSS parsing, archive and package tooling. Review those separately with compatible Angular, Node and test tooling. No overrides, force fixes or advisory exclusions were used.
-
 ## Angular inspection
 
 The /audit guard and navigation require audit.read. The lazy audit page requests newest events with a default limit of 25. Type, actor and page size live in the URL. Open a record and choose Filter by this actor for an exact identifier match. Changing filters starts a fresh cursor chain. Next saves the signed cursor in memory, Previous retraces it and First or Refresh reads the newest page. If a cursor expires, retry from the beginning.

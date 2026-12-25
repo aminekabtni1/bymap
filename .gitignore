@@ -1,5 +1,7 @@
 # Private selection material and working notes
 /local-context/
+AGENTS.md
+.codex/
 .env
 .env.*
 !.env.example

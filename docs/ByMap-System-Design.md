@@ -122,7 +122,7 @@ flowchart TD
 | `posts` | `authorId, text, zoneId, cityId, status, version`. State is published or removed. Keep removed content for authorized review. |
 | `reports` | `postId, reporterId, cityId, reason, status, createdAt, closedAt, decisionId`. Snapshot the post city at intake. Both closure fields are null while open. |
 | `auditEvents` | `actorId, role, kind, action, at, targetId, before, after, requestId, outcome`. Include source report, author and reason for moderation. Store the retry key, canonical input and receipt privately. |
-| `campaigns`, `planItems` | One campaign stores the target, times and totals. Each plan item stores `campaignId, userId, outcome, scheduledAt`. See page 10. |
+| `campaigns`, `planItems` | One campaign stores the target, times and totals. Each plan item stores `campaignId, userId, outcome, scheduledAt`. See section 10. |
 
 > **One stable link**  
 > Use the moderation event’s ID as the decision ID. Retrieve its affected reports by `decisionId` instead of growing an array of IDs in the post or audit event.
@@ -312,7 +312,7 @@ An admin selects one city or zone and a future time. The console returns a plan 
 | Today 10:00 | Today 12:00 and 16:00 | Capped. Two slots are already booked later. |
 
 > **Enforce the cap when two plans run together**  
-> For the small seed, increment one shared `plannerState` revision inside the plan transaction before checking slots. Conflicting planners retry with fresh data. Commit items, totals and audit receipt together. Reuse the decision retry-key policy. Page 11 replaces this single lock at scale.
+> For the small seed, increment one shared `plannerState` revision inside the plan transaction before checking slots. Conflicting planners retry with fresh data. Commit items, totals and audit receipt together. Reuse the decision retry-key policy. Section 11 replaces this single lock at scale.
 
 ---
 
@@ -380,7 +380,7 @@ Start with one MongoDB replica set. In production, place one primary and two dat
 
 ### The hidden cost of a queue refresh
 
-At 100 staff refreshing every five seconds, the queue alone produces 20 access events per second. Over eight hours that is **576,000 access records**, before detail views, decisions or sign-ins. These figures illustrate the page 12 scenario.
+At 100 staff refreshing every five seconds, the queue alone produces 20 access events per second. Over eight hours that is **576,000 access records**, before detail views, decisions or sign-ins. These figures illustrate the section 12 scenario.
 
 | Workload | Events in eight hours |
 | --- | --- |
@@ -416,38 +416,19 @@ Run Jest or Vitest with Supertest against Express and a clean MongoDB replica se
 | 05 · Shared post | Removing a post closes its five open reports, preserves prior closures and leaves other posts alone. Verify the linked before/after event. |
 | 06 · Races and retries | Send two different keys for version 7 from separate sessions. Expect one 201 and one 409. Replay the winner for 200. Reuse its key with changed input for 409. |
 | 07 · Rollback | Inject an audit insert failure after updating the author. Verify no warning, closure or version change was committed. |
-| 08 · Statistics | Recreate page 9. Check local midnight, empty days and correct weighting across cities. |
-| 09 · Campaigns | Unit-test all page 10 boundaries. Race two planners for one remaining slot and verify at most one accepts it. |
+| 08 · Statistics | Reproduce the example in section 09. Check local midnight, empty days and correct weighting across cities. |
+| 09 · Campaigns | Unit-test all section 10 boundaries. Race two planners for one remaining slot and verify at most one accepts it. |
 | 10 · Staff interface | In a browser, complete a decision in three clicks, then check the stale-data and keyboard flows as both roles. |
 
 ### Extension 2 · GitHub Actions
 
-For each push or pull request, install locked dependencies, lint, type-check, validate OpenAPI, start a replica set and await primary readiness. Run unit and integration tests before building Angular and Express. A failed step blocks a passing workflow. Use ephemeral CI credentials.
-
-> **Before recording the demo**  
-> Test a fresh clone with only the documented configuration. Confirm the seed can run twice without duplicating records and the admin and moderator see different controls.
+The [CI workflow](ci.md) runs six independent checks on pushes to main and pull requests targeting main. API and browser tests use isolated fixtures and ephemeral credentials.
 
 ---
 
-## 15 · Build order and assumptions
+## 15 · Local deployment and report intake
 
-ByMap estimates 1.5 to 2 days of actual work. Finish the core before optional features. Keep the growth architecture in documentation until you have evidence that the simpler deployment is insufficient.
-
-### Local deployment
-
-1. **Configure.** Copy the placeholder environment file. Supply local credentials, JWT settings and the MongoDB URI outside Git. Bind the browser entry point to localhost for the demo.
-2. **Start.** Target `docker compose up --build`. A MongoDB service runs in replica-set mode. A one-time initializer configures a development member and waits for a writable primary. Use three data-bearing members in production. A single development member gives no failover.
-3. **Prepare data.** Create collections and indexes before accepting traffic. Seed with fixed IDs, a reference date and repeatable random values. A completed seed marker prevents reruns from overwriting decisions.
-4. **Serve.** Start the API after initialization, serve Angular assets and proxy `/api/v1` through the same origin. Use internal liveness and readiness probes. Readiness requires a usable database and initialized schema.
-
-### A practical implementation sequence
-
-| Stage | Finish line |
-| --- | --- |
-| First working path | Seed 3 cities, 10 zones, 50 users, 200 posts and 60 reports across 30 days, plus an admin and moderator. Include spam, scam, hateful content and other, shared posts and closed history with matching audit records. |
-| Core quality | Wire sign-in, queue, detail and all four decisions. Add role checks, audit history and statistics. Run API tests, including rollback and concurrency. |
-| Extensions | Automate the checks in GitHub Actions. Add the bounded campaign simulator and timing tests if the core is stable. |
-| Handoff | Document setup, schema, demo account configuration, assumptions, limits, cited sources and actual AI use. Keep credentials out of Git. |
+Follow the [local setup guide](../README.md#run-a-local-demo). Docker Compose starts a single-member replica set, waits for a writable primary and runs index and seed initialization before serving traffic. The seed marker protects existing decisions. nginx serves the Angular client and proxies API requests. A single database member supports transactions but provides no failover.
 
 ### Future report intake
 
@@ -455,25 +436,9 @@ The test uses seeded reports only. A future ingestion service must update the sa
 
 ---
 
-## 16 · Interview guide and sources
+## 16 · Sources and design basis
 
-Use the ten-minute interview to demonstrate one believable moderation case. Explain what you implemented, what you tested and which scaling steps remain proposals.
-
-### A ten-minute walkthrough
-
-| Time | Demonstration |
-| --- | --- |
-| 0–2 min | Sign in as a moderator. Explain the seed, oldest-first queue, filters and detail panel. |
-| 2–5 min | Open the same post in two sessions. Decide once, show five closures, then demonstrate a stale decision. Explain the shared post version and retry key. |
-| 5–7 min | Show the denied moderator request, then the admin audit history. Reconcile the five closed reports with the dashboard. |
-| 7–9 min | Demonstrate the extensions you completed and a passing test run. Explain the 22:00 boundary or an injected audit failure. |
-| 9–10 min | Show where a second API instance fits. Name a measurement that would justify background jobs. State any unfinished work. |
-
-**Submission reminder.** Reply within seven calendar days of receiving the task email. Send the public GitHub link and two or three sentences on scope, gaps and next steps. The last commit before the deadline counts. A demo video of up to three minutes is optional.
-
-### Sources and design basis
-
-**Assignment.** ByMap, *Test-PFE-ByMap-PRD-01-EN.pdf*, pp. 1–3, supplied by the candidate. The staff roles, required workflows, stack, submission rules and evaluation criteria come from that brief. The API shape, limits, simulation policy and performance targets are proposed engineering choices.
+The ByMap PRD-01 assessment defines the staff roles, workflows and technology stack. The API shape, limits, simulation policy and performance targets are engineering choices. See the [architecture guide](architecture.md) for the deployed components and the [demo](demo.md) for a walkthrough.
 
 1. [MongoDB · Transactions and atomicity](https://www.mongodb.com/docs/manual/core/transactions/)
 2. [MongoDB · Deployment constraints and write conflicts](https://www.mongodb.com/docs/manual/core/transactions-production-consideration/)

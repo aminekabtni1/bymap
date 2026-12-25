@@ -26,7 +26,7 @@ async function shot(page: Page, name: string) {
     ),
   ).toBe(true);
   await page.screenshot({
-    path: "../../local-context/screenshots/step-10/" + name + ".png",
+    path: "../../local-context/screenshots/moderation/" + name + ".png",
     style:
       "app-account span, app-account strong {color:transparent!important;background:#dfe2ea!important;border-radius:6px}",
   });

@@ -28,7 +28,7 @@ All six jobs run independently on fresh Ubuntu 24.04 runners. Each checks out th
 | Dependency Security       | Low or more severe npm findings in the complete or production tree, or audit command errors. Both reports run even when the first audit finds issues. |
 | Docker Integration        | Image build, initialization, direct and proxied health, readiness, UI, preview exclusion, role checks, statistics or initial database integrity       |
 
-Recommend requiring these six exact job names on main after their first hosted run. Keep PR review enabled. Weekly Dependabot proposals cover the root npm workspaces, action pins and Docker images. Review coordinated upgrades and advisory chains before merging. No automatic merges or deployment steps are configured.
+Weekly Dependabot proposals cover the root npm workspaces, action pins and Docker images. Review coordinated upgrades and advisory chains before merging. No automatic merges or deployment steps are configured.
 
 ## Database and secrets
 
