@@ -99,18 +99,4 @@ npm audit --omit=dev
 
 `npm test` runs Vitest and Supertest followed by Playwright and axe on isolated fixtures. [GitHub Actions](docs/ci.md) runs six checks covering quality, API integration, browser workflows, production builds, dependencies and a fresh Compose stack.
 
-## Decisions and limits
 
-- Version checks prevent competing decisions. Actor-scoped retry keys let a client recover a committed result after a lost response. See [moderation](docs/moderation.md) and [audit history](docs/audit.md).
-- [Staff sessions](docs/authentication.md) use short-lived in-memory JWTs. Reloading requires sign-in. A signed-out token remains valid until expiry unless the account is disabled.
-- A one-member replica set supports transactions without failover. Local database access and process-local throttles are development choices. Shared limits, replication and tested recovery come before horizontal rollout. See [trade-offs](docs/technical-decisions.md) and [scaling](docs/scalability.md).
-
-[OpenAPI contract](contracts/ByMap-OpenAPI.yaml) · [Statistics](docs/statistics.md) · [Campaigns](docs/campaigns.md) · [Design system](docs/design-system.md) · [Benchmark results](docs/scalability.md#measured-local-workload)
-
-## Sources and assets
-
-The data and example posts are synthetic. The decorative Tunisia illustration is an original sketch. The visual reference is the [ByMap website](https://bymap.tn/en/). Locally bundled [Montserrat](https://fontsource.org/fonts/montserrat) and [Cairo](https://fontsource.org/fonts/cairo) use the SIL Open Font License 1.1. [Lucide icons](https://lucide.dev/license) carry ISC and MIT notices. See the [design references](docs/ByMap-UI.md) and [technical references](docs/architecture.md#references).
-
-## Use of AI
-
-I used ChatGPT and Codex to help design the architecture, implement frontend and backend features, generate synthetic examples, write and run automated tests, investigate failures, and prepare the documentation and screenshots.
