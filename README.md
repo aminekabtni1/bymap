@@ -98,5 +98,3 @@ npm audit --omit=dev
 ```
 
 `npm test` runs Vitest and Supertest followed by Playwright and axe on isolated fixtures. [GitHub Actions](docs/ci.md) runs six checks covering quality, API integration, browser workflows, production builds, dependencies and a fresh Compose stack.
-
-

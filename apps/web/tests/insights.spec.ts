@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { navigate } from "./navigation";
 import { gate, enter, inspect, useIsolatedApi } from "./harness";
 import {
   aggregate,
@@ -318,17 +319,40 @@ test("interview • one real removal, five closures, updated city and administra
   await expect(stats(p).first()).toHaveText("150");
   await expect(stats(p).nth(1)).toHaveText("95");
   await expect(city).toHaveText("18");
-  await p.evaluate(() => {
-    history.pushState({}, "", "/audit");
-    window.dispatchEvent(new PopStateEvent("popstate"));
+  await navigate(p, "/reports", async () => {
+    await p.evaluate(() => {
+      history.pushState({}, "", "/audit");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
   });
-  await expect(p).toHaveURL(/reports$/);
-  await p.getByRole("button", { name: "Account" }).click();
-  await click(p, "Sign out");
-  await expect(p).toHaveURL(/\/login$/);
-  await enter(p, "admin");
-  await expect(p).toHaveURL(/\/reports$/);
-  await click(p, "Audit History");
+  await expect(
+    p.getByRole("heading", { name: "Moderation", exact: true }),
+  ).toBeVisible();
+  await expect(button(p, "Refresh")).toBeEnabled();
+  await p.getByRole("button", { name: /Account.*Moderator/i }).click();
+  await navigate(p, "/login", () => click(p, "Sign out"));
+  await navigate(p, "/reports", async () => {
+    const [login] = await Promise.all([
+      p.waitForResponse(
+        (r) =>
+          r.request().method() === "POST" &&
+          new URL(r.url()).pathname === "/api/v1/auth/login",
+      ),
+      enter(p, "admin"),
+    ]);
+    expect(login.status()).toBe(200);
+    expect(await login.finished()).toBeNull();
+  });
+  await expect(
+    p.getByRole("button", { name: /Account.*Administrator/i }),
+  ).toBeVisible();
+  await expect(
+    p.getByRole("heading", { name: "Moderation", exact: true }),
+  ).toBeVisible();
+  await navigate(p, "/audit", () => click(p, "Audit History"));
+  await expect(
+    p.getByRole("heading", { name: "Audit History", exact: true }),
+  ).toBeVisible();
   const [historyResponse] = await Promise.all([
     p.waitForResponse(
       (r) =>

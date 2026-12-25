@@ -1,3 +1,4 @@
+import { safeNavigation } from "./navigation-data";
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -88,6 +89,17 @@ export function diagnostic(error: TestError) {
     stack,
   };
 }
+export function navigationDiagnostic(attachments: TestResult["attachments"]) {
+  const body = attachments.find(
+    (a) => a.name === "navigation" && a.contentType === "application/json",
+  )?.body;
+  if (!body || body.length > 2048) return;
+  try {
+    return safeNavigation(JSON.parse(body.toString("utf8")));
+  } catch {
+    return;
+  }
+}
 function entry(test: TestCase, result: TestResult) {
   const { file, line, column } = test.location;
   const source = location(file, line, column);
@@ -98,6 +110,7 @@ function entry(test: TestCase, result: TestResult) {
     durationMs: result.duration,
     retry: result.retry,
     testTimeoutMs: test.timeout,
+    navigation: navigationDiagnostic(result.attachments),
     errors: result.errors.slice(0, 3).map(diagnostic),
   };
 }

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { diagnostic, safeTitle } from "./ci-reporter";
+import { diagnostic, navigationDiagnostic, safeTitle } from "./ci-reporter";
 
 test("reporter derives assertion metadata without passing through request or DOM data", () => {
   const marker = "private-marker";
@@ -44,4 +44,54 @@ test("reporter classifies timeouts and drops unknown messages", () => {
     message: "execution failed",
     location: { file: "unknown" },
   });
+});
+
+test("navigation diagnostics expose only known routes, flags and HTTP status codes", () => {
+  const inspect = (text: string) =>
+    navigationDiagnostic([
+      {
+        name: "navigation",
+        contentType: "application/json",
+        body: Buffer.from(text),
+      },
+    ]);
+  const privateValue = "Bearer private-marker";
+  const sample = {
+    previous: "/login",
+    intended: "/reports",
+    actual: "/login",
+    hasQuery: true,
+    hasHash: false,
+    cookie: privateValue,
+    password: privateValue,
+    expected: privateValue,
+    responses: [
+      { endpoint: "/api/v1/auth/login", status: 401, body: privateValue },
+      { endpoint: "/api/v1/stats?secret=" + privateValue, status: 200 },
+      { endpoint: "/api/v1/audit", status: privateValue },
+    ],
+  };
+  expect(inspect(JSON.stringify(sample))).toEqual({
+    previous: "/login",
+    intended: "/reports",
+    expected: "exact /reports",
+    actual: "/login",
+    hasQuery: true,
+    hasHash: false,
+    responses: [{ endpoint: "/api/v1/auth/login", status: 401 }],
+  });
+  expect(
+    inspect(
+      JSON.stringify({
+        ...sample,
+        actual: "/login?token=" + privateValue,
+        previous: "/home/private-marker",
+        hasQuery: privateValue,
+      }),
+    ),
+  ).toMatchObject({ actual: "unknown", previous: "unknown", hasQuery: false });
+  expect(
+    inspect(JSON.stringify({ ...sample, intended: privateValue })),
+  ).toBeUndefined();
+  expect(inspect(privateValue)).toBeUndefined();
 });

@@ -54,6 +54,9 @@ export async function attach(page: Page) {
   });
 }
 export async function enter(page: Page, user = "moderator", secret = password) {
+  // After logout Angular inserts the inputs before reactive forms write their initial
+  // values. The password type is bound in that first update, after control setup.
+  await expect(page.locator("#password")).toHaveAttribute("type", "password");
   await page.locator("#username").fill(" " + user.toUpperCase() + " ");
   await page.locator("#password").fill(secret);
   await page.locator("#password").press("Enter");
