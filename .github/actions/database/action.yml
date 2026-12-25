@@ -1,0 +1,43 @@
+name: Start isolated database
+description: Wait for a transaction-capable MongoDB primary or a complete seeded Compose stack
+inputs:
+  stack:
+    description: Build and start the complete stack
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Configure ephemeral test environment
+      shell: bash
+      run: |
+        for key in JWT_SIGNING_SECRET SEED_ADMIN_PASSWORD SEED_MODERATOR_PASSWORD; do
+          value=$(openssl rand -hex 32)
+          echo "::add-mask::$value"
+          echo "$key=$value" >> "$GITHUB_ENV"
+        done
+        echo 'MONGODB_URI=mongodb://127.0.0.1:27017/bymap?replicaSet=rs0&directConnection=true' >> "$GITHUB_ENV"
+    - name: Start test MongoDB
+      if: inputs.stack != 'true'
+      shell: bash
+      run: docker compose up -d --wait --wait-timeout 150 mongo
+    - name: Build images and initialize the demo
+      if: inputs.stack == 'true'
+      shell: bash
+      env:
+        SEED_ENABLED: "true"
+        SEED_REFERENCE_DATE: "2025-04-01"
+      run: docker compose up --build -d --wait --wait-timeout 240
+    - name: Check replica set and transaction support
+      shell: bash
+      run: |
+        docker compose exec -T mongo mongosh --quiet --eval '
+          const h = db.hello();
+          if (!h.isWritablePrimary || h.setName !== "rs0") quit(1);
+          const session = db.getMongo().startSession();
+          try {
+            session.startTransaction();
+            session.getDatabase("bymap").reports.findOne();
+            session.abortTransaction();
+          } finally {
+            session.endSession();
+          }'

@@ -5,6 +5,8 @@ const engine =
 export default defineConfig({
   testDir: "tests",
   workers: 1,
+  forbidOnly: !!process.env["CI"],
+  reporter: process.env["CI"] ? "./tests/ci-reporter.ts" : "list",
   use: {
     baseURL: "http://localhost:4313",
     browserName: engine,

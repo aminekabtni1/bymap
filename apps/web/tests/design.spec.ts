@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { readFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first();
 test.beforeEach(async ({ page }) => {
@@ -101,15 +101,7 @@ test("filters, Arabic and keyboard return", async ({ page }) => {
   await expect(button(page, "View report 1039")).toBeFocused();
 });
 test("production output excludes preview and samples", () => {
-  const dir = "dist/web/browser";
-  const code = readdirSync(dir)
-    .filter((n) => n.endsWith(".js"))
-    .map((n) => readFileSync(dir + "/" + n, "utf8"))
-    .join("");
-  expect(code).toContain("Backoffice");
-  expect(code).not.toMatch(
-    /ui-preview|Fictional reports|Preview role|Yasmine B/,
-  );
+  execFileSync(process.execPath, ["../../scripts/verify-web.mjs"]);
 });
 for (const [width, height] of [
   [1920, 1080],

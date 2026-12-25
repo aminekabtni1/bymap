@@ -14,14 +14,19 @@
     "dev:web": "npm run dev -w apps/web",
     "build": "npm run build --workspaces",
     "lint": "eslint apps",
-    "format": "prettier --write apps *.json *.mjs *.yml README.md",
+    "format": "prettier --write apps scripts .github *.json *.mjs *.yml README.md docs/ci.md",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm test -w apps/api && npm run test:web",
+    "test": "npm run test:api && npm run test:web",
     "db:indexes": "tsx apps/api/src/scripts/indexes.ts",
     "db:seed": "tsx apps/api/src/scripts/seed.ts",
     "db:validate": "tsx apps/api/src/scripts/seed.ts --validate",
     "preview": "npm run preview -w apps/web",
-    "test:web": "npm test -w apps/web"
+    "test:web": "npm test -w apps/web",
+    "format:check": "prettier --check apps scripts .github *.json *.mjs *.yml README.md docs/ci.md",
+    "test:api": "npm test -w apps/api",
+    "validate:openapi": "python -m openapi_spec_validator contracts/ByMap-OpenAPI.yaml",
+    "ci:smoke": "node scripts/smoke.mjs",
+    "verify:build": "node --check apps/api/dist/server.js && node scripts/verify-web.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10",

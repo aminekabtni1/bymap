@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bymap-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSE_PROJECT_NAME: bymap-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  quality:
+    name: Code Quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install openapi-spec-validator==0.9.0
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run validate:openapi
+
+  api:
+    name: Backend Integration Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - uses: ./.github/actions/database
+      - run: npm run test:api
+      - name: Remove isolated stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans
+
+  web:
+    name: Frontend Browser Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - run: npx --no-install playwright install --with-deps chromium
+      - uses: ./.github/actions/database
+      - run: npm run test:web
+        env:
+          BROWSER_CHANNEL: chromium
+      - name: Upload safe browser results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-results
+          path: apps/web/ci-browser-results.json
+          if-no-files-found: ignore
+          retention-days: 5
+      - name: Remove isolated stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans
+
+  build:
+    name: Production Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - run: npm run build
+      - run: npm run verify:build
+
+  security:
+    name: Dependency Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - id: full
+        run: npm audit --audit-level=low
+      - if: success() || failure() && steps.full.outcome == 'failure'
+        run: npm audit --omit=dev --audit-level=low
+
+  docker:
+    name: Docker Integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install
+      - uses: ./.github/actions/database
+        with:
+          stack: "true"
+      - run: npm run ci:smoke
+      - run: npm run db:validate -- --initial
+      - name: Service states only
+        if: failure()
+        run: docker compose ps --all --format '{{.Service}} {{.State}} {{.Health}} {{.ExitCode}}'
+      - name: Remove isolated stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans

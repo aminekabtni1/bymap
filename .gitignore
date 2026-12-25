@@ -29,3 +29,4 @@ playwright/.auth/
 *.trace.zip
 *.mongodump
 *.local
+ci-browser-results.json

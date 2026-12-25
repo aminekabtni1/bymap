@@ -1,10 +1,16 @@
 # ByMap Backoffice
 
+[![CI](https://github.com/aminekabtni1/bymap/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aminekabtni1/bymap/actions/workflows/ci.yml)
+
 Steps 1–13 provide the application shell, operational probes, database models, synthetic demo data, staff login, role-based authorization, moderation, statistics, administrator audit history and campaign simulations.
 
 ## Prerequisites
 
 Use Docker Compose v2 and Node 22.24 with npm 11. Run `npm ci` from the root before using the key helper. For a temporary compatible shell on older Node installations use `npx -y -p node@22.24.0 -p npm@11.21.3 -c "pwsh"` on Windows. Browser tests use Chrome and reserve port 4313. With MongoDB running, `npm run benchmark` builds and removes a separate synthetic fixture. See [quality review](docs/quality-review.md).
+
+## Continuous integration
+
+Six independent checks cover code quality, API integration, browser accessibility and workflows, production builds, dependency audits and a disposable Docker stack. Run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run validate:openapi`, `npm run build`, `npm run verify:build`, `npm test` and `npm audit` locally. See [CI setup and troubleshooting](docs/ci.md) for Python, browser and replica-set prerequisites and isolated smoke tests.
 
 ## Sign in and review reports
 
@@ -94,7 +100,7 @@ Cities contain zones. Residents author posts and file reports. Staff decisions c
 
 ## Use of AI
 
-OpenAI Codex read the project references, generated the Steps 1–13 code, multilingual fixtures, tests, tooling and setup instructions, and assisted with verification.
+OpenAI Codex read the project references, generated the Steps 1–14 code, multilingual fixtures, tests, tooling and setup instructions, and assisted with verification.
 
 ## Interview walkthrough
 
