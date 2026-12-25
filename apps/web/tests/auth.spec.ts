@@ -1,29 +1,25 @@
-import { gate } from "./harness";
+import { queueReady, loginReady } from "./ready";
+import { gate, logout, enter, useIsolatedApi } from "./harness";
 import { protectedUrl } from "../src/app/core/auth/trust";
-import { test, expect, type Page } from "@playwright/test";
-import { enter } from "./harness";
-import { useIsolatedApi } from "./harness";
-useIsolatedApi();
+import { test } from "./browser";
+import { expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { permissionsFor } from "../src/app/core/navigation";
+useIsolatedApi();
 const sign = (page: Page) =>
   page.getByRole("button", { name: "Sign in", exact: true });
 const account = (page: Page) => page.getByRole("button", { name: "Account" });
 async function queue(page: Page) {
-  await expect(page.locator("tbody tr")).toHaveCount(25);
+  await queueReady(page);
   await expect(page.locator("tbody code").first()).toHaveText(
     "600000000000000000000091",
   );
-}
-async function logout(page: Page) {
-  await account(page).click();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(sign(page)).toBeVisible();
 }
 test("required fields, keyboard focus, length and visibility", async ({
   page,
 }) => {
   await page.goto("/login");
+  await loginReady(page);
   await sign(page).click();
   await expect(page.locator("#username")).toBeFocused();
   await expect(page.locator("#user-error")).toContainText(
@@ -231,7 +227,9 @@ test("authenticated login navigation redirects and delayed visibility expires th
     window.dispatchEvent(new PopStateEvent("popstate"));
   });
   await expect(page).toHaveURL(/reports$/);
-  await page.clock.setSystemTime(new Date(Date.now() + 1000000));
+  await page.clock.setSystemTime(
+    new Date((await page.evaluate(() => Date.now())) + 1000000),
+  );
   await page.evaluate(() =>
     document.dispatchEvent(new Event("visibilitychange")),
   );

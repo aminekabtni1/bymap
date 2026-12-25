@@ -64,6 +64,7 @@ jobs:
       - uses: ./.github/actions/database
       - run: npm run test:web
         env:
+          TZ: UTC
           BROWSER_CHANNEL: chromium
       - name: Upload safe browser results
         if: failure()

@@ -12,8 +12,11 @@ export default defineConfig({
     browserName: engine,
     channel:
       engine === "chromium"
-        ? (process.env["BROWSER_CHANNEL"] ?? "chrome")
+        ? (process.env["BROWSER_CHANNEL"] ?? "chromium")
         : undefined,
+    locale: "en-US",
+    timezoneId: "UTC",
+    deviceScaleFactor: 1,
     viewport: { width: 1440, height: 900 },
   },
   webServer: {

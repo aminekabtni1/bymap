@@ -122,6 +122,8 @@ form > small {
   padding-top: 3px;
 }
 form > button {
+  // Keep white text readable as the primary background is first applied.
+  transition-property: box-shadow;
   width: 100%;
   margin-top: 4px;
   height: 50px;

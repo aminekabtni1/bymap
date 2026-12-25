@@ -83,7 +83,7 @@ npm run dev
 
 Angular listens on port 4200 and proxies to port 3000. Alternatively leave the full stack running and use `npm run preview` on port 4300. [Environment options](.env.example) include pool size, CORS origin, login limits and an optional exclusive seed date. Use the default local database address for seeding.
 
-With the replica set running, Chrome installed, port 4313 free and `openapi-spec-validator==0.9.0` installed in a Python environment, run:
+With the replica set running, Playwright Chromium installed (`npx --no-install playwright install chromium`), port 4313 free and `openapi-spec-validator==0.9.0` installed in a Python environment, run:
 
 ```sh
 npm run format:check

@@ -1,6 +1,14 @@
+import { queueReady, settled } from "./ready";
 import { gate } from "./harness";
-import { test, expect, type Page } from "@playwright/test";
-import { attach, enter, inspect, isolatedUrl, useIsolatedApi } from "./harness";
+import { test } from "./browser";
+import { expect, type Page } from "@playwright/test";
+import {
+  attach,
+  signIn,
+  inspect,
+  isolatedUrl,
+  useIsolatedApi,
+} from "./harness";
 
 useIsolatedApi();
 const id = (n: number) => "6" + String(n).padStart(23, "0");
@@ -14,8 +22,8 @@ const submit = (p: Page) => p.locator("app-review button[type=submit]");
 const reason = "The post requests an advance payment for a prize.";
 async function login(p: Page, role = "moderator") {
   await p.goto("/login");
-  await enter(p, role);
-  await p.locator("tbody tr").first().waitFor();
+  await signIn(p, role);
+  await queueReady(p);
 }
 async function shot(page: Page, name: string) {
   if (!process.env["REVIEW_SHOTS"]) return;
@@ -61,6 +69,7 @@ test("filters, URL history, pagination and invalid cursor recovery", async ({
   await btn(p, "Next page").click();
   await expect(p.getByText(/page link expired/)).toBeVisible();
   await select(p, "City", "Sousse");
+  await expect(p).toHaveURL(/cityId=/);
   await select(p, "Reason", "scam");
   await expect(p.locator("tbody tr")).toHaveCount(7);
   await expect(p).toHaveURL(/reason=scam.*cityId=/);
@@ -127,6 +136,7 @@ test("selection, keyboard, validation, draft isolation and responsive detail", a
     [390, 844, "mobile"],
   ] as const) {
     await p.setViewportSize({ width, height });
+    await settled(p);
     await p.evaluate(() => window.scrollTo(0, 0));
     await shot(p, name);
     await review(p, 91).click();
@@ -246,7 +256,7 @@ test("D: only the administrator can suspend", async ({ page: p }) => {
   await expect(p.locator("app-review")).toContainText("2 warnings");
   await expect(btn(p, "Suspend author")).toHaveCount(0);
   await p.reload();
-  await enter(p, "admin");
+  await signIn(p, "admin");
   await review(p, 98).click();
   await expect(btn(p, "Suspend author")).toBeVisible();
   await shot(p, "administrator");
@@ -261,6 +271,9 @@ test("F: two contexts resolve competing decisions once", async ({
   browser,
 }) => {
   const other = await browser.newPage({
+    locale: "en-US",
+    timezoneId: "UTC",
+    deviceScaleFactor: 1,
     baseURL: "http://localhost:4313",
     viewport: { width: 1440, height: 900 },
   });
@@ -326,8 +339,22 @@ test("rapid filter and detail changes cancel obsolete requests", async ({
 test("empty results from a real combined filter", async ({ page: p }) => {
   await login(p);
   await select(p, "Reason", "hateful_content");
+  await expect(p).toHaveURL(/reason=hateful_content/);
   for (const name of ["Sousse", "Tunis", "Sfax", "Mahdia", "Sidi Bouzid"]) {
-    await select(p, "City", name);
+    const option = p
+      .getByRole("combobox", { name: "City", exact: true })
+      .getByText(name, { exact: true });
+    const cityId = await option.getAttribute("value");
+    expect(cityId).toBeTruthy();
+    await Promise.all([
+      p.waitForResponse(
+        (r) =>
+          new URL(r.url()).pathname === "/api/v1/reports" &&
+          new URL(r.url()).searchParams.get("cityId") === cityId,
+      ),
+      select(p, "City", name),
+    ]);
+    await expect(p.getByText("Loading reports…")).toHaveCount(0);
     await p.locator("tbody,ui-empty").first().waitFor();
     if (await p.locator("ui-empty").count()) break;
   }
@@ -397,7 +424,7 @@ test("expired decision returns to login without retaining the draft", async ({
   await p.route("**/decisions", (route) => route.fulfill({ status: 401 }));
   await submit(p).click();
   await expect(p.getByText(/session has expired/)).toBeVisible();
-  await enter(p);
+  await signIn(p);
   await choose(p, 101, "Dismiss report");
   await expect(field(p)).toBeEmpty();
 });

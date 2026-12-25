@@ -1,13 +1,15 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test } from "./browser";
+import { expect, type Page } from "@playwright/test";
+import { auditReady, statsReady, queueReady, settled } from "./ready";
 import { navigate } from "./navigation";
-import { gate, enter, inspect, useIsolatedApi } from "./harness";
+import { gate, signIn, logout, inspect, useIsolatedApi } from "./harness";
 import {
   aggregate,
   duration,
 } from "../src/app/features/statistics/calculations";
 import { shift, validate } from "../src/app/features/statistics/calendar";
 const date = "2025-04-01T10:00:00Z";
-useIsolatedApi(date, false, "test");
+useIsolatedApi(date);
 test.use({ actionTimeout: 8000 });
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
@@ -19,7 +21,7 @@ async function start(p: Page, url = "/stats", role = "admin") {
   await p.clock.setFixedTime(new Date(date));
   await p.goto(url);
   await expect(p).toHaveURL(/login\?returnUrl/);
-  await enter(p, role);
+  await signIn(p, role);
   await expect(p.locator("h1")).toHaveText(
     url.startsWith("/stats")
       ? "Statistics"
@@ -42,6 +44,7 @@ async function shot(p: Page, name: string, selector?: string) {
     await p.screenshot({ ...options, fullPage: name.includes("statistics") });
 }
 async function fit(p: Page) {
+  await settled(p);
   await expect
     .poll(() =>
       p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -90,7 +93,7 @@ test("real totals, custom interval, responsive charts and city reconciliation", 
   page: p,
 }) => {
   await start(p);
-  await expect(stats(p)).toHaveCount(3);
+  await statsReady(p, 30);
   await p.getByLabel("Start date").fill("2025-03-02");
   await p.getByLabel("End date").fill("2025-03-31");
   await click(p, "Apply");
@@ -178,9 +181,16 @@ test("administrator filters, cursor history, read-only keyboard drawer and respo
     if (r.url().includes("/audit?") && r.url().includes("/api/")) reads++;
   });
   await start(p, "/audit");
-  await expect(rows(p)).toHaveCount(25);
+  await auditReady(p);
   await shot(p, "audit");
-  await kind(p, "access");
+  await Promise.all([
+    p.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/v1/audit" &&
+        new URL(r.url()).searchParams.get("kind") === "access",
+    ),
+    kind(p, "access"),
+  ]);
   await expect(rows(p).first()).toContainText(/access/i);
   await shot(p, "access");
   const count = reads;
@@ -202,7 +212,7 @@ test("administrator filters, cursor history, read-only keyboard drawer and respo
   await kind(p, "campaign");
   await expect(p.getByText("No matching events")).toBeVisible();
   await kind(p, "moderation");
-  await expect(rows(p)).toHaveCount(25);
+  await auditReady(p);
   await shot(p, "moderation");
   await p
     .getByRole("combobox", { name: "Rows", exact: true })
@@ -213,7 +223,9 @@ test("administrator filters, cursor history, read-only keyboard drawer and respo
   await click(p, "Previous page");
   await expect(p.getByText("Page 1")).toBeVisible();
   await click(p, "Next page");
+  await expect(p.getByText("Page 2")).toBeVisible();
   await click(p, "First page");
+  await expect(p.getByText("Page 1")).toBeVisible();
   await expect(rows(p)).toHaveCount(10);
   await p.route(
     "**/audit?*cursor=*",
@@ -269,7 +281,7 @@ test("interview • one real removal, five closures, updated city and administra
       click(p, "Last 90 days"),
     ]);
     expect(response.status()).toBe(200);
-    await expect(p.locator("app-trend tbody tr")).toHaveCount(90);
+    await statsReady(p, 90);
   }
   await start(p, "/stats", "moderator");
   await showQuarter();
@@ -329,20 +341,12 @@ test("interview • one real removal, five closures, updated city and administra
     p.getByRole("heading", { name: "Moderation", exact: true }),
   ).toBeVisible();
   await expect(button(p, "Refresh")).toBeEnabled();
-  await p.getByRole("button", { name: /Account.*Moderator/i }).click();
-  await navigate(p, "/login", () => click(p, "Sign out"));
-  await navigate(p, "/reports", async () => {
-    const [login] = await Promise.all([
-      p.waitForResponse(
-        (r) =>
-          r.request().method() === "POST" &&
-          new URL(r.url()).pathname === "/api/v1/auth/login",
-      ),
-      enter(p, "admin"),
-    ]);
-    expect(login.status()).toBe(200);
-    expect(await login.finished()).toBeNull();
-  });
+  await expect(
+    p.getByRole("button", { name: /Account.*Moderator/i }),
+  ).toBeVisible();
+  await logout(p);
+  await navigate(p, "/reports", () => signIn(p, "admin"));
+  await queueReady(p);
   await expect(
     p.getByRole("button", { name: /Account.*Administrator/i }),
   ).toBeVisible();
@@ -353,6 +357,7 @@ test("interview • one real removal, five closures, updated city and administra
   await expect(
     p.getByRole("heading", { name: "Audit History", exact: true }),
   ).toBeVisible();
+  await auditReady(p);
   const [historyResponse] = await Promise.all([
     p.waitForResponse(
       (r) =>
@@ -386,7 +391,7 @@ test("superseded requests, empty day, API failure and retry", async ({
   page: p,
 }) => {
   await start(p);
-  await expect(stats(p)).toHaveCount(3);
+  await statsReady(p, 30);
   const stale = gate(),
     completed = gate();
   await p.route(

@@ -70,8 +70,10 @@ try {
   });
   if (process.connected) process.send({ port: address.port, password });
   if (process.connected) await once(process, "disconnect");
+  const closed = once(server, "close");
   server.close();
   server.closeAllConnections();
+  await closed;
 } finally {
   await isolated.cleanup();
 }

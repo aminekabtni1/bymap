@@ -153,4 +153,4 @@ Expiry uses expiresIn with checks on navigation, requests, page restoration and 
 
 ### Browser tests
 
-Run `npm run test:web` with Chrome installed and the local MongoDB replica set running. The authentication suite launches a loopback Express server with a fresh signing secret and disposable database, and forwards test API requests there. Test passwords are generated per worker. Controlled clocks exercise delayed visibility and replacement timers. Avoid enabling traces or request recording around credentials. No moderation action is part of the login workflow.
+Run `npm run test:web` with Playwright Chromium installed and the local MongoDB replica set running. The authentication suite launches a loopback Express server with a fresh signing secret and disposable database, and forwards test API requests there. Test passwords are generated per worker. Controlled clocks exercise delayed visibility and replacement timers. Avoid enabling traces or request recording around credentials. No moderation action is part of the login workflow.

@@ -1,3 +1,4 @@
+import { safeScan, safeBrowser } from "./diagnostics";
 import { safeNavigation } from "./navigation-data";
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -45,11 +46,41 @@ function location(file: string, line: number, column: number) {
   return { file: sourceFile(file), line, column };
 }
 
+// Only expose small element counts and fixed state words, never arbitrary matcher values.
+function comparison(matcher: string | undefined, text: string) {
+  if (!matcher) return;
+  const value = (label: string) => {
+    const line = text.split("\n").find((row) => row.startsWith(label + ":"));
+    const word = line?.slice(label.length + 1).trim();
+    if (!word) return;
+    if (matcher === "toHaveCount" && /^\d{1,3}$/.test(word))
+      return Number(word);
+    if (
+      [
+        "visible",
+        "hidden",
+        "enabled",
+        "disabled",
+        "true",
+        "false",
+        "focused",
+        "editable",
+      ].includes(word)
+    )
+      return word;
+    return;
+  };
+  const expected = value("Expected"),
+    actual = value("Received");
+  if (expected !== undefined && actual !== undefined)
+    return { expected, actual };
+}
+
 // Construct messages from a small vocabulary. Raw errors can include DOM, tokens and response bodies.
 export function diagnostic(error: TestError) {
   const text = stripVTControlCharacters(error.message ?? "");
   const matcher =
-    /\b(to(?:BeVisible|BeHidden|BeFocused|BeEnabled|BeDisabled|HaveURL|HaveCount|HaveText|ContainText|HaveValue|HaveAttribute|HaveCSS|Equal|Be|MatchObject|Match|BeTruthy|BeGreaterThan|BeLessThanOrEqual))\s*\(/.exec(
+    /\b(to(?:BeVisible|BeHidden|BeFocused|BeEnabled|BeDisabled|BeEditable|BeAttached|HaveAccessibleName|HaveAccessibleDescription|BeEmpty|BeNull|HaveLength|HaveURL|HaveCount|HaveText|ContainText|HaveValue|HaveAttribute|HaveCSS|Equal|Be|MatchObject|Match|BeTruthy|BeGreaterThan|BeLessThanOrEqual))\s*\(/.exec(
       text,
     )?.[1];
   const timeout = /\b(?:Timeout|timeout|Timeout:)\s*(?:of )?(\d{1,7})ms\b/.exec(
@@ -79,6 +110,7 @@ export function diagnostic(error: TestError) {
   const at = error.location;
   return {
     category,
+    ...(matcher ? { matcher, ...comparison(matcher, text) } : {}),
     message: matcher
       ? matcher + " assertion failed"
       : timeout
@@ -89,16 +121,30 @@ export function diagnostic(error: TestError) {
     stack,
   };
 }
-export function navigationDiagnostic(attachments: TestResult["attachments"]) {
-  const body = attachments.find(
-    (a) => a.name === "navigation" && a.contentType === "application/json",
-  )?.body;
-  if (!body || body.length > 2048) return;
+type Attachments = TestResult["attachments"];
+function decode(attachment: Attachments[number]): unknown {
+  const { body, contentType } = attachment;
+  if (!body || body.length > 8192 || contentType !== "application/json") return;
   try {
-    return safeNavigation(JSON.parse(body.toString("utf8")));
+    return JSON.parse(body.toString("utf8"));
   } catch {
     return;
   }
+}
+export function navigationDiagnostic(attachments: Attachments) {
+  const nav = attachments.find((a) => a.name === "navigation");
+  return nav && safeNavigation(decode(nav));
+}
+export function failureContext(attachments: Attachments) {
+  const browser = attachments.find((a) => a.name === "browser");
+  return {
+    browser: browser && safeBrowser(decode(browser)),
+    accessibility: attachments
+      .filter((a) => a.name === "axe")
+      .slice(0, 8)
+      .map((a) => safeScan(decode(a)))
+      .filter(Boolean),
+  };
 }
 function entry(test: TestCase, result: TestResult) {
   const { file, line, column } = test.location;
@@ -111,6 +157,7 @@ function entry(test: TestCase, result: TestResult) {
     retry: result.retry,
     testTimeoutMs: test.timeout,
     navigation: navigationDiagnostic(result.attachments),
+    ...(result.status !== "passed" ? failureContext(result.attachments) : {}),
     errors: result.errors.slice(0, 3).map(diagnostic),
   };
 }

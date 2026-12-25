@@ -1,5 +1,7 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test } from "./browser";
+import { expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { settled } from "./ready";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first();
 test.beforeEach(async ({ page }) => {
@@ -114,6 +116,7 @@ for (const [width, height] of [
 ] as const) {
   test("fits " + width, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    await settled(page);
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(width);
@@ -126,6 +129,7 @@ for (const [width, height] of [
     ).toBe(true);
     await button(page, "UI library").click();
     await expect(page.locator("ui-empty")).toBeVisible();
+    await settled(page);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);

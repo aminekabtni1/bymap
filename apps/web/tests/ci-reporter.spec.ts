@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { diagnostic, navigationDiagnostic, safeTitle } from "./ci-reporter";
+import {
+  diagnostic,
+  failureContext,
+  navigationDiagnostic,
+  safeTitle,
+} from "./ci-reporter";
 
 test("reporter derives assertion metadata without passing through request or DOM data", () => {
   const marker = "private-marker";
@@ -24,6 +29,7 @@ test("reporter derives assertion metadata without passing through request or DOM
   });
   expect(error).toEqual({
     category: "assertion",
+    matcher: "toHaveText",
     message: "toHaveText assertion failed",
     timeoutMs: 5000,
     location: { file: "insights.spec.ts", line: 301, column: 19 },
@@ -94,4 +100,73 @@ test("navigation diagnostics expose only known routes, flags and HTTP status cod
     inspect(JSON.stringify({ ...sample, intended: privateValue })),
   ).toBeUndefined();
   expect(inspect(privateValue)).toBeUndefined();
+});
+
+test("only approved browser facts and accessibility selectors reach CI", () => {
+  const secret = "private-marker";
+  expect(
+    diagnostic({
+      message:
+        "expect(locator).toHaveCount(expected)\nExpected: 25\nReceived: 0",
+    }),
+  ).toMatchObject({ matcher: "toHaveCount", expected: 25, actual: 0 });
+  expect(
+    diagnostic({
+      message:
+        "expect(locator).toHaveText(expected)\nExpected: " +
+        secret +
+        "\nReceived: " +
+        secret,
+    }),
+  ).not.toHaveProperty("actual");
+  const attach = (name: string, value: unknown) => ({
+    name,
+    contentType: "application/json",
+    body: Buffer.from(JSON.stringify(value)),
+  });
+  const data = failureContext([
+    attach("axe", {
+      screen: "login",
+      violations: [
+        {
+          id: "color-contrast",
+          count: 1,
+          targets: ["button", "#" + secret],
+          html: secret,
+        },
+        { id: secret, targets: [secret] },
+      ],
+    }),
+    attach("browser", {
+      browser: "chromium",
+      width: 1440,
+      height: 900,
+      route: "/login?token=" + secret,
+      errors: ["TypeError", secret],
+      responses: [
+        { endpoint: "/api/v1/stats", status: 503, body: secret },
+        { endpoint: secret, status: 401 },
+      ],
+    }),
+    attach("axe", { screen: secret, violations: [null] }),
+    attach("browser", secret),
+  ]);
+  expect(JSON.stringify(data)).not.toContain(secret);
+  expect(data.browser).toEqual({
+    browser: "chromium",
+    width: 1440,
+    height: 900,
+    route: "unknown",
+    errors: ["TypeError", "unknown"],
+    responses: [{ endpoint: "/api/v1/stats", status: 503 }],
+  });
+  expect(data.accessibility[0]).toMatchObject({
+    screen: "login",
+    expected: 0,
+    actual: 2,
+    violations: [
+      { id: "color-contrast", count: 1, targets: ["button", "unknown"] },
+      { id: "unknown" },
+    ],
+  });
 });

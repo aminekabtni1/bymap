@@ -166,7 +166,7 @@ On 409 the UI distinguishes IDEMPOTENCY_CONFLICT from a concurrent change, displ
 
 ### Isolated interview demonstration
 
-Start MongoDB and run `npm run test:web` with Chrome installed. The Playwright harness uses a disposable bymap_test database, temporary staff passwords and a separate loopback Express server. No decision needs to be sent to the persistent demonstration service.
+Start MongoDB and run `npm run test:web` with Playwright Chromium installed. The Playwright harness uses a disposable bymap_test database, temporary staff passwords and a separate loopback Express server. No decision needs to be sent to the persistent demonstration service.
 
 To watch just the five-report case from the repository root, run `npm exec -w apps/web -- playwright test tests/moderation.spec.ts --grep "A: three clicks" --headed`. The test opens report ending 091, selects Remove post, types the reason and submits. Verify the receipt closes five, the open count goes from 60 to 55, the historical receipt stays intact and report 101 remains open. The fixture checks database integrity and one moderation event for this post. B keeps post 096, C drops the first warning response before replay, D verifies admin suspension, and F uses two contexts on reports 099 and 100. See [seed scenarios](seed-data.md) for the complete identifiers.
 

@@ -1,5 +1,13 @@
-import { test, expect, type Page } from "@playwright/test";
-import { useIsolatedApi, enter, isolatedUrl, inspect } from "./harness";
+import { test } from "./browser";
+import { expect, type Page } from "@playwright/test";
+import { useIsolatedApi, signIn, isolatedUrl, inspect } from "./harness";
+import {
+  queueReady,
+  campaignReady,
+  statsReady,
+  auditReady,
+  settled,
+} from "./ready";
 const clock = "2025-04-01T10:00:00Z";
 useIsolatedApi(clock, true);
 test.use({ timezoneId: "America/New_York", actionTimeout: 9000 });
@@ -15,11 +23,12 @@ const another = (p: Page) => btn(p, "Create another simulation").click();
 async function login(p: Page, role = "admin") {
   await p.clock.setFixedTime(new Date(clock));
   await p.goto("/login");
-  await enter(p, role);
-  await expect(p.locator("tbody tr")).toHaveCount(25);
+  await signIn(p, role);
+  await queueReady(p);
   if (role === "admin") {
     await btn(p, "Campaigns").click();
     await expect(p.getByLabel("Campaign title")).toBeVisible();
+    await campaignReady(p);
   }
 }
 async function fill(
@@ -29,6 +38,7 @@ async function fill(
   day = "2025-04-02",
   location = "Tunis",
 ) {
+  await campaignReady(p);
   await p.getByLabel("Campaign title").fill(title);
   await city(p).selectOption({ label: location });
   await p.getByLabel("Requested date").fill(day);
@@ -57,6 +67,7 @@ const sizes = [
 async function layouts(p: Page, form: boolean) {
   for (const [width, height] of sizes) {
     await p.setViewportSize({ width, height });
+    await settled(p);
     await expect
       .poll(() =>
         p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -72,8 +83,10 @@ test("moderator cannot open the campaign workspace", async ({ page: p }) => {
   await expect(btn(p, "Campaigns")).toHaveCount(0);
   await p.goto("/campaigns");
   await expect(p).toHaveURL(/login\?returnUrl/);
-  await enter(p, "moderator");
+  await signIn(p, "moderator");
   await expect(p).toHaveURL(/reports$/);
+  await queueReady(p);
+  await expect(btn(p, "Campaigns")).toHaveCount(0);
 });
 test("configuration validation, keyboard targeting, timezone preview and responsive layout", async ({
   page: p,
@@ -114,6 +127,7 @@ test("five plans • real clock boundaries, recipient pages, audits and unchange
   async function totals() {
     await btn(p, "Statistics").click();
     await btn(p, "Last 90 days").click();
+    await statsReady(p, 90);
     await expect(metrics(p).first()).toHaveText("150");
     await expect(metrics(p).nth(1)).toHaveText("90");
   }
@@ -173,7 +187,7 @@ test("five plans • real clock boundaries, recipient pages, audits and unchange
       await expect(first).toHaveText(ref);
       await layouts(p, false);
       await p.goto(p.url());
-      await enter(p, "admin");
+      await signIn(p, "admin");
       await expect(metrics(p)).toHaveText(expected.map(String));
     }
     if (letter === "D") {
@@ -187,6 +201,7 @@ test("five plans • real clock boundaries, recipient pages, audits and unchange
     await expect(p.getByLabel("Campaign title")).toHaveValue("");
   }
   await btn(p, "Audit History").click();
+  await auditReady(p);
   await p.getByLabel("Event type").selectOption("campaign");
   await expect(p.locator(".log tbody tr")).toHaveCount(5);
   await p.locator(".log tbody button").first().click();
@@ -276,6 +291,7 @@ test("changed input after failure uses a new key", async ({ page: p }) => {
   await p.getByLabel("Campaign title").fill("New launch");
   await generate(p);
   await expect(p.getByRole("alert")).toBeVisible();
+  await expect.poll(() => keys.length).toBe(2);
   expect(keys).toHaveLength(2);
   expect(keys[0]).not.toEqual(keys[1]);
 });
